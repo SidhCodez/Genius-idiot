@@ -174,19 +174,21 @@ export default function Login() {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
             />
+            {/* Only new passwords use the stronger floor; existing shorter
+                passwords must still be able to log in. */}
             {mode !== 'forgot' && (
               <Input
                 label="Password"
                 type="password"
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                 required
-                minLength={6}
+                minLength={mode === 'signup' ? 8 : undefined}
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
               />
             )}
             {mode === 'signup' && (
-              <p className="text-xs text-mist -mt-2">At least 6 characters.</p>
+              <p className="text-xs text-mist -mt-2">At least 8 characters.</p>
             )}
             {mode === 'login' && (
               <button

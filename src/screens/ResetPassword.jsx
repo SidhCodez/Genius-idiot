@@ -15,7 +15,7 @@ function PasswordField({ label, value, onChange, autoComplete }) {
         type={visible ? 'text' : 'password'}
         autoComplete={autoComplete}
         required
-        minLength={6}
+        minLength={8}
         value={value}
         onChange={onChange}
         className="pr-14"
@@ -76,8 +76,8 @@ export default function ResetPassword() {
   const submit = async (event) => {
     event.preventDefault();
     setError('');
-    if (password.length < 6) {
-      setError('Use at least 6 characters.');
+    if (password.length < 8) {
+      setError('Use at least 8 characters.');
       return;
     }
     if (password !== confirm) {
@@ -160,7 +160,7 @@ export default function ResetPassword() {
               value={confirm}
               onChange={(event) => setConfirm(event.target.value)}
             />
-            <p className="-mt-2 text-xs text-mist">Use at least 6 characters.</p>
+            <p className="-mt-2 text-xs text-mist">Use at least 8 characters.</p>
 
             {error && (
               <p role="alert" className="text-sm text-bordeaux">

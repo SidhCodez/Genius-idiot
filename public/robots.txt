@@ -5,5 +5,6 @@ Disallow: /reset-password
 Disallow: /setup
 Disallow: /goal/
 Disallow: /settings
+Disallow: /p/
 
 Sitemap: https://genius-idiot.vercel.app/sitemap.xml
