@@ -124,7 +124,9 @@ If you prefer to apply changes piecemeal, the standalone migrations are:
 1. `supabase/migrations/20261117_add_goal_why.sql` adds the goal “Why” and task note fields.
 2. `supabase/migrations/20261118000000_hibernation_cancellation.sql` tracks which rest days belong to a cancellable hibernation.
 3. `supabase/migrations/20261120120000_public_roadmap.sql` adds public roadmap sharing. Run this before using **Share roadmap**; it installs the visibility columns, restricted public read function, and RLS policies.
-4. `supabase/migrations/20261124120000_multi_day_tasks.sql` adds `total_est_minutes` and `minutes_completed` for multi-day tasks.
+4. `supabase/migrations/20261124120000_multi_day_tasks.sql` adds multi-day task progress columns.
+5. `supabase/migrations/20261129140000_long_form_daily_sessions.sql` records session dates and counts so a finished daily session advances the queue.
+6. `supabase/migrations/20261129143000_task_pull_undo.sql` records explicit pull-to-today overrides and their original queue positions for undo.
 
 After running a migration, reload the app so PostgREST can use the refreshed schema cache.
 
@@ -234,8 +236,8 @@ baseline used to measure how far the queue has slipped.
 
 ### 5.3 Projection — today's task
 
-Only pending tasks (no `completed_at`) are projected, in `"order"`. Ordinary tasks use the next
-available day. A long-form task also waits for its planned start date if that date is still ahead.
+Only pending tasks (no `completed_at`) are projected, in `"order"`. Tasks use the next available
+day, but never before their planned start date. This applies to ordinary imports and long-form tasks.
 
 For a multi-day task, its number of daily slots is:
 
@@ -243,10 +245,16 @@ For a multi-day task, its number of daily slots is:
 duration in days = max(1, ceil(remaining task minutes / goal daily minutes))
 ```
 
-The first pending task normally starts today (or the next non-rest day). After projecting it, the
-queue advances by its duration, skipping rest days. So a 900-minute task at 60 minutes per day holds
-15 daily slots; the next task starts after those slots. A future start date on a long-form task is
-respected.
+The first pending task starts today (or the next non-rest day) when its planned date is not in the
+future. After projecting it, the queue advances by its duration, skipping rest days. So a
+900-minute task at 60 minutes per day holds 15 daily slots; the next task starts after those slots.
+The dashboard calendar shows each of those long-form sessions on its scheduled day. After a
+session, the task records its session date and advances to the next available day; its finish
+estimate and displayed session range update with any queue shifts.
+
+Pulling a task into today is a one-day override. Its original `planned_date` remains the shift
+baseline; if the task is not completed, it returns to its planned schedule on later days. Undoing a
+pull clears the override and restores its previous queue position.
 
 ### 5.4 Shift — the thing that replaces "overdue"
 

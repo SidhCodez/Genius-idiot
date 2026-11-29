@@ -33,8 +33,10 @@ const restDate = (restDay) => (typeof restDay === 'string' ? restDay : restDay.d
 function activeDays(tasks, restDays) {
   const days = new Set();
   tasks.forEach((task) => {
-    const day = dayOf(task.completed_at);
-    if (day) days.add(day);
+    const completionDay = dayOf(task.completed_at);
+    const sessionDay = dayOf(task.last_session_at);
+    if (completionDay) days.add(completionDay);
+    if (sessionDay) days.add(sessionDay);
   });
   restDays.forEach((restDay) => days.add(restDate(restDay)));
   return days;

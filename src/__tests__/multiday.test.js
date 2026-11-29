@@ -47,10 +47,14 @@ describe('progressPatch', () => {
     expect(progressPatch(longTask(), 60, at)).toEqual({
       minutes_completed: 60,
       minutes_spent: 60,
+      sessions_completed: 1,
+      last_session_at: at,
     });
     expect(progressPatch(longTask({ minutes_completed: 60 }), 60, at)).toEqual({
       minutes_completed: 120,
       minutes_spent: 60,
+      sessions_completed: 1,
+      last_session_at: at,
     });
   });
 
@@ -58,6 +62,7 @@ describe('progressPatch', () => {
     expect(progressPatch(longTask({ minutes_completed: 870 }), 60, at)).toEqual({
       minutes_completed: 900,
       minutes_spent: 60,
+      sessions_completed: 1,
       completed_at: at,
     });
   });

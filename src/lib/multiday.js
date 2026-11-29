@@ -35,7 +35,8 @@ export function progressPatch(task, minutes, at) {
   const total = task.total_est_minutes;
   const completed = Math.min(total, (task.minutes_completed ?? 0) + logged);
   const spent = (task.minutes_spent ?? 0) + logged;
+  const sessions = (task.sessions_completed ?? 0) + 1;
   return completed >= total
-    ? { minutes_completed: total, minutes_spent: spent, completed_at: at }
-    : { minutes_completed: completed, minutes_spent: spent };
+    ? { minutes_completed: total, minutes_spent: spent, sessions_completed: sessions, completed_at: at }
+    : { minutes_completed: completed, minutes_spent: spent, sessions_completed: sessions, last_session_at: at };
 }

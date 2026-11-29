@@ -52,7 +52,7 @@ function MultiDayFields({ draft, setDraft, dailyMinutes }) {
   );
 }
 
-export default function RoadmapList({ goalId, tasks }) {
+export default function RoadmapList({ goalId, tasks, projection = [], onUndoPull, startedTaskId }) {
   const { undoTask, updateTask, deleteTask, reorderTask, addTask, goals } = useApp();
   const [editing, setEditing] = useState(null);
   const [draft, setDraft] = useState(emptyDraft);
@@ -64,6 +64,7 @@ export default function RoadmapList({ goalId, tasks }) {
       : null;
 
   const ordered = [...tasks].sort((a, b) => a.order - b.order);
+  const projectedById = new Map(projection.map((task) => [task.id, task]));
 
   const move = (task, direction) => {
     const index = ordered.findIndex((row) => row.id === task.id);
@@ -79,6 +80,9 @@ export default function RoadmapList({ goalId, tasks }) {
           <TaskRow
             key={task.id}
             task={task}
+            projectedTask={projectedById.get(task.id)}
+            onUndoPull={onUndoPull}
+            undoPullDisabled={task.id === startedTaskId}
             isFirst={index === 0}
             isLast={index === ordered.length - 1}
             onUndo={undoTask}

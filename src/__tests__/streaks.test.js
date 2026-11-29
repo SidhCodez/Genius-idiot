@@ -16,6 +16,14 @@ describe('computeStreak', () => {
     expect(computeStreak(tasks, [], today).current).toBe(1);
   });
 
+  it('counts an unfinished long-form session as a day of work', () => {
+    const tasks = [
+      { last_session_at: '2026-11-12T20:00:00' },
+      { last_session_at: '2026-11-13T20:00:00' },
+    ];
+    expect(computeStreak(tasks, [], today).current).toBe(2);
+  });
+
   it('P0: a rest day does NOT break the streak', () => {
     const tasks = [done('2026-11-11'), done('2026-11-12')];
     expect(computeStreak(tasks, ['2026-11-13'], today).current).toBe(3);

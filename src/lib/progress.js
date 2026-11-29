@@ -16,7 +16,12 @@ export function computeProgress(tasks, today, restDays = [], dailyMinutes = null
   tasks
     .filter((task) => !task.completed_at)
     .forEach((task) => {
-      if (task.total_est_minutes != null && task.planned_date > eta) eta = task.planned_date;
+      const scheduledStart = task.pulled_date === today ? today : task.planned_date;
+      if (scheduledStart > eta) eta = scheduledStart;
+      if (task.total_est_minutes != null && dayOf(task.last_session_at) === today && eta <= today) {
+        eta = addDay(today, 1);
+      }
+      while (rest.has(eta)) eta = addDay(eta, 1);
       const duration = durationInDays(task, dailyMinutes);
       for (let slot = 0; slot < duration; slot += 1) {
         eta = addDay(eta, 1);
@@ -48,9 +53,9 @@ export function computeTodayTotals(goals, tasks, restDays, today) {
 
     goalsTotal += 1;
     minutesTotal += goal.daily_minutes;
-    const completedToday = tasks.some(
-      (task) => task.goal_id === goal.id && dayOf(task.completed_at) === today,
-    );
+    const completedToday = tasks.some((task) => task.goal_id === goal.id && (
+      dayOf(task.completed_at) === today || dayOf(task.last_session_at) === today
+    ));
     if (completedToday) {
       minutesDone += goal.daily_minutes;
       goalsDone += 1;

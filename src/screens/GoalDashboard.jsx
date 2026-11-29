@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
-import { ArrowLeft, ArrowUpRight, CalendarDays, ExternalLink, EyeOff, Flame, Moon, Share2, Target } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, CalendarDays, ExternalLink, EyeOff, Flame, Moon, RotateCcw, Share2, Target } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-import { fromDay, formatDay } from '../lib/dates';
+import { fromDay, formatDay, dayOf } from '../lib/dates';
 import { durationInDays } from '../lib/multiday';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
 import ShiftNotice from '../components/ShiftNotice';
@@ -46,14 +46,16 @@ export default function GoalDashboard() {
     markRestDay,
     unmarkRestDay,
     completeTask,
+    pullTaskIntoToday,
+    undoPullTask,
     trimLast,
-    reorderTask,
     toggleGoalVisibility,
     notify,
   } = useApp();
 
   const [accepted, setAccepted] = useState(false);
   const [sharingBusy, setSharingBusy] = useState(false);
+  const [timerStarted, setTimerStarted] = useState(false);
   const goal = goals.find((row) => row.id === goalId);
 
   if (!goal) {
@@ -78,6 +80,15 @@ export default function GoalDashboard() {
   const shift = maxShiftByGoal[goal.id] ?? 0;
   // Same rule as the dashboard card: only a task projected for today can be timed.
   const todayTask = projection[0]?.projected === today ? projection[0] : null;
+  const sessionDoneToday = dayOf(projection[0]?.last_session_at) === today;
+  const completedTaskToday = tasks.find((task) => dayOf(task.completed_at) === today);
+  const sessionsCompleted = projection[0]?.sessions_completed ?? 0;
+  const sessionsTotal = sessionsCompleted + (projection[0]?.duration_in_days ?? 0);
+  const pullCandidate = projection[sessionDoneToday ? 1 : 0];
+  const pullOrder = sessionDoneToday ? projection[0]?.order : pullCandidate?.order;
+  const showPullNext = !todayTask && !restToday && Boolean(completedTaskToday || sessionDoneToday) && Boolean(pullCandidate);
+  const canUndoPull = (task) => task?.pulled_from_order != null && !task.completed_at &&
+    (task.sessions_completed ?? 0) === 0 && (task.minutes_completed ?? 0) === 0;
 
   const copyPublicLink = async (publicId) => {
     const url = `${window.location.origin}/p/${publicId}`;
@@ -156,13 +167,14 @@ export default function GoalDashboard() {
             )}
             <Button
               variant="secondary"
+              disabled={!restToday && (!todayTask || timerStarted)}
               onClick={() =>
                 restToday ? unmarkRestDay(goal.id, today) : markRestDay(goal.id, today)
               }
               aria-pressed={restToday}
             >
               <Moon className="h-4 w-4" aria-hidden="true" />
-              {restToday ? 'Rest day today' : 'Mark rest day'}
+              {restToday ? 'Reset rest day' : 'Mark rest day'}
             </Button>
           </div>
         </div>
@@ -233,22 +245,23 @@ export default function GoalDashboard() {
             <GoalTimer
               goal={goal}
               task={todayTask}
+              onSessionStateChange={setTimerStarted}
               autoStart={searchParams.get('focus') === 'start'}
               onFinish={(minutes) => completeTask(todayTask.id, minutes)}
             />
           </div>
-          {projection[1] &&
-            (projection[1].total_est_minutes == null || projection[1].planned_date <= today) && (
+          {canUndoPull(todayTask) && (
             <Button
               className="mt-3"
               variant="secondary"
+              disabled={timerStarted}
               onClick={async () => {
-                const result = await reorderTask(projection[1].id, todayTask.order);
-                if (result?.ok) notify('Next task moved into today. Planned dates stay as recorded.', 'success');
+                const result = await undoPullTask(todayTask.id);
+                if (result?.ok) notify('Pull undone. The task is back in its original queue position.', 'success');
               }}
             >
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-              Pull next task into today
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Undo pull
             </Button>
           )}
         </Card>
@@ -257,9 +270,14 @@ export default function GoalDashboard() {
       {!todayTask && !restToday && projection[0]?.projected > today && (
         <Card>
           <h2 className="text-xs font-semibold uppercase tracking-wider text-slate">
-            Upcoming task
+            {sessionDoneToday ? "Today's session complete" : 'Upcoming task'}
           </h2>
           <p className="mt-2 break-words font-display text-2xl text-ink">{projection[0].title}</p>
+          {sessionDoneToday && (
+            <p className="mt-1 text-sm text-sage">
+              Session {sessionsCompleted} complete · Next session {sessionsCompleted + 1} of {sessionsTotal}
+            </p>
+          )}
           <p className="mt-1 text-sm text-slate">
             Starts {formatDay(projection[0].projected)}
             {projection[0].total_est_minutes != null && (
@@ -281,6 +299,19 @@ export default function GoalDashboard() {
               <ExternalLink className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </a>
           )}
+          {showPullNext && (
+            <Button
+              className="mt-4"
+              variant="secondary"
+              onClick={async () => {
+                const result = await pullTaskIntoToday(pullCandidate.id, pullOrder);
+                if (result?.ok) notify('Next task pulled into today. You can start it now.', 'success');
+              }}
+            >
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              Pull next task into today
+            </Button>
+          )}
         </Card>
       )}
 
@@ -300,9 +331,9 @@ export default function GoalDashboard() {
       <div className="grid min-w-0 gap-6 lg:grid-cols-3">
         <div className="grid min-w-0 content-start gap-6 lg:col-span-2">
           <Card>
-            <h2 className="font-display text-xl text-ink">Next 7 tasks</h2>
+            <h2 className="font-display text-xl text-ink">Next 7 days</h2>
             <p className="mt-1 mb-4 text-sm text-slate">
-              When each task was planned, and when it now happens.
+              Each daily task or long-form session on its scheduled day.
             </p>
             <SmartCalendar projection={projection} today={today} />
           </Card>
@@ -314,7 +345,13 @@ export default function GoalDashboard() {
               comes next, not the daily load.
             </p>
             {tasks.length ? (
-              <RoadmapList goalId={goal.id} tasks={tasks} />
+              <RoadmapList
+                goalId={goal.id}
+                tasks={tasks}
+                projection={projection}
+                onUndoPull={undoPullTask}
+                startedTaskId={timerStarted ? todayTask?.id : null}
+              />
             ) : (
               <p className="text-sm text-slate">No tasks yet. Add the first one below.</p>
             )}

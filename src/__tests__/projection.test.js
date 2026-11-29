@@ -16,6 +16,63 @@ describe('computeProjection', () => {
     expect(result[0].shift).toBe(12);
   });
 
+  it('P0: respects a future start date for regular imported tasks', () => {
+    const tasks = [
+      { order: 1, completed_at: null, planned_date: '2026-12-01' },
+      { order: 2, completed_at: null, planned_date: '2026-12-02' },
+    ];
+    expect(computeProjection(tasks, '2026-11-29').map((task) => task.projected))
+      .toEqual(['2026-12-01', '2026-12-02']);
+  });
+
+  it('P0: an unfinished pull returns to its original next-day schedule without shift', () => {
+    const pulled = {
+      order: 1,
+      completed_at: null,
+      planned_date: '2026-11-30',
+      pulled_date: '2026-11-29',
+      pulled_from_order: 2,
+    };
+    expect(computeProjection([pulled], '2026-11-30')[0])
+      .toMatchObject({ projected: '2026-11-30', shift: 0 });
+  });
+
+  it('P0: pulling a next-day task forward does not change its planned-date shift baseline', () => {
+    const pulled = {
+      order: 1,
+      completed_at: null,
+      planned_date: '2026-11-30',
+      pulled_date: '2026-11-29',
+      pulled_from_order: 2,
+    };
+    const todayProjection = computeProjection([pulled], '2026-11-29');
+    expect(todayProjection[0]).toMatchObject({ projected: '2026-11-29', shift: -1 });
+    expect(maxShift([pulled], '2026-11-29')).toBe(0);
+
+    const nextDayProjection = computeProjection([pulled], '2026-11-30');
+    expect(nextDayProjection[0]).toMatchObject({ projected: '2026-11-30', shift: 0 });
+  });
+
+  it('P0: a rest day on the pull date does not make a next-day task late', () => {
+    const pulled = {
+      order: 1,
+      completed_at: null,
+      planned_date: '2026-11-30',
+      pulled_date: '2026-11-29',
+      pulled_from_order: 2,
+    };
+    expect(computeProjection([pulled], '2026-11-29', [{ date: '2026-11-29' }])[0])
+      .toMatchObject({ projected: '2026-11-30', shift: 0 });
+  });
+
+  it('P0: completing a task does not pull its future successor into today', () => {
+    const tasks = [
+      { order: 1, completed_at: '2026-11-29T10:00:00', planned_date: '2026-12-01' },
+      { order: 2, completed_at: null, planned_date: '2026-12-02' },
+    ];
+    expect(computeProjection(tasks, '2026-11-29')[0].projected).toBe('2026-12-02');
+  });
+
   it('P0: skips completed tasks and projects the next pending to today', () => {
     const tasks = [
       { order: 1, completed_at: '2026-11-01T10:00:00', planned_date: '2026-11-01' },
@@ -150,7 +207,8 @@ describe('multi-day tasks', () => {
       60,
     );
     expect(result[0].duration_in_days).toBe(10);
-    expect(result[1].projected).toBe('2026-11-23');
+    // The remaining work would end on Nov 23, but this task is scheduled for Nov 28.
+    expect(result[1].projected).toBe('2026-11-28');
   });
 
   it('P0: a missed day shifts the long task and the rest of the queue by one day', () => {
@@ -185,5 +243,36 @@ describe('multi-day tasks', () => {
     expect(result[0].shift).toBe(0);
     expect(result[1].projected).toBe('2026-12-20');
     expect(nextStartDay([future], today, [], 60)).toBe('2026-12-20');
+  });
+
+  it('P0: exposes one calendar entry for each remaining long-form session', () => {
+    const [task] = computeProjection([longTask], today, [], 60);
+    expect(task.projected_days).toHaveLength(15);
+    expect(task.projected_days[0]).toBe(today);
+    expect(task.projected_days.at(-1)).toBe('2026-11-27');
+  });
+
+  it('P0: moves a long-form task to tomorrow after logging today\'s session', () => {
+    const task = {
+      ...longTask,
+      minutes_completed: 60,
+      sessions_completed: 1,
+      last_session_at: `${today}T10:00:00`,
+    };
+    const [projected] = computeProjection([task], today, [], 60);
+    expect(projected.projected).toBe('2026-11-14');
+    expect(projected.duration_in_days).toBe(14);
+    expect(nextStartDay([task], today, [], 60)).toBe('2026-11-28');
+  });
+
+  it('P1: skips rest days after a session completed today', () => {
+    const task = {
+      ...longTask,
+      minutes_completed: 60,
+      sessions_completed: 1,
+      last_session_at: `${today}T10:00:00`,
+    };
+    expect(computeProjection([task], today, [{ date: '2026-11-14' }], 60)[0].projected)
+      .toBe('2026-11-15');
   });
 });

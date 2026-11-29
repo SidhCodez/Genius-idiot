@@ -7,7 +7,7 @@ import {
   useState,
 } from 'react';
 import * as repo from '../lib/repository';
-import { addDay, todayOf } from '../lib/dates';
+import { addDay, dayOf, todayOf } from '../lib/dates';
 import { computeProjection, computeShiftHistory, maxShift, nextStartDay } from '../lib/projection';
 import { computeOverallStreak, computeStreak } from '../lib/streaks';
 import { buildHeatmap } from '../lib/heatmap';
@@ -41,6 +41,28 @@ function explainSaveFailure(res, fallback) {
   }
   if (res?.code === '23505') return 'That item already exists.';
   return fallback;
+}
+
+function explainTaskSaveFailure(res, fallback, task) {
+  const message = String(res?.message ?? '');
+  if (
+    task?.total_est_minutes != null &&
+    ['PGRST204', '42703'].includes(res?.code) &&
+    /(last_session_at|sessions_completed)/i.test(message)
+  ) {
+    return 'Long-form session tracking is missing from the database. Run supabase/migrations/20261129140000_long_form_daily_sessions.sql, then retry.';
+  }
+  return explainSaveFailure(res, fallback);
+}
+
+function explainPullSaveFailure(res, fallback) {
+  if (
+    ['PGRST204', '42703'].includes(res?.code) &&
+    /(pulled_date|pulled_from_order)/i.test(String(res?.message ?? ''))
+  ) {
+    return 'Pull-to-today undo needs the latest task schema. Run supabase/migrations/20261129143000_task_pull_undo.sql, then retry.';
+  }
+  return explainSaveFailure(res, fallback);
 }
 
 export function AppProvider({ children }) {
@@ -222,7 +244,10 @@ export function AppProvider({ children }) {
     // A long-form task that has not reached its start date is not due today.
     const startedGoals = data.goals.filter((goal) => {
       const first = projectionByGoal[goal.id]?.[0];
-      return !first || first.projected <= today;
+      const workedToday = (tasksByGoal[goal.id] ?? []).some(
+        (task) => dayOf(task.completed_at) === today || dayOf(task.last_session_at) === today,
+      );
+      return !first || first.projected <= today || workedToday;
     });
     return computeTodayTotals(startedGoals, data.tasks, data.restDays, today);
   }, [data.goals, data.tasks, data.restDays, today, projectionByGoal]);
@@ -248,7 +273,7 @@ export function AppProvider({ children }) {
     const res = await repo.updateTask(taskId, patch);
     if (!res.ok) {
       restoreTask(original);
-      notify(explainSaveFailure(res, "Couldn't save that task. Try again."), 'error');
+      notify(explainTaskSaveFailure(res, "Couldn't save that task. Try again.", original), 'error');
     }
   };
 
@@ -258,7 +283,9 @@ export function AppProvider({ children }) {
     const patch = {
       completed_at: null,
       minutes_spent: null,
-      ...(original.total_est_minutes != null ? { minutes_completed: 0 } : {}),
+      ...(original.total_est_minutes != null
+        ? { minutes_completed: 0, sessions_completed: 0, last_session_at: null }
+        : {}),
     };
 
     setData((current) => ({
@@ -269,7 +296,7 @@ export function AppProvider({ children }) {
     const res = await repo.updateTask(taskId, patch);
     if (!res.ok) {
       restoreTask(original);
-      notify(explainSaveFailure(res, "Couldn't undo that. Try again."), 'error');
+      notify(explainTaskSaveFailure(res, "Couldn't undo that. Try again.", original), 'error');
     }
   };
 
@@ -514,6 +541,113 @@ export function AppProvider({ children }) {
     return res;
   };
 
+  // An explicit pull temporarily overrides availability without changing the
+  // planned-date baseline used by the shift graph and finish estimates.
+  const pullTaskIntoToday = async (taskId, newOrder) => {
+    const original = data.tasks;
+    const task = original.find((row) => row.id === taskId);
+    if (!task || task.completed_at || task.pulled_from_order != null) {
+      return { ok: false, status: 404 };
+    }
+
+    const queue = original
+      .filter((row) => row.goal_id === task.goal_id)
+      .sort((a, b) => a.order - b.order);
+    const from = queue.findIndex((row) => row.id === taskId);
+    const to = Math.min(Math.max(newOrder - 1, 0), queue.length - 1);
+    queue.splice(to, 0, ...queue.splice(from, 1));
+    const renumbered = queue.map((row, index) => ({
+      ...row,
+      order: index + 1,
+      ...(row.id === taskId ? { pulled_date: today, pulled_from_order: task.order } : {}),
+    }));
+    setData((current) => ({
+      ...current,
+      tasks: current.tasks.map((row) => renumbered.find((item) => item.id === row.id) ?? row),
+    }));
+
+    const pullResult = await repo.updateTask(taskId, {
+      pulled_date: today,
+      pulled_from_order: task.order,
+    });
+    if (!pullResult.ok) {
+      setData((current) => ({ ...current, tasks: original }));
+      notify(explainPullSaveFailure(pullResult, "Couldn't pull that task into today. Try again."), 'error');
+      return pullResult;
+    }
+
+    if (task.order === to + 1) return pullResult;
+    const orderResult = await repo.reorderTask(taskId, to + 1);
+    if (!orderResult.ok) {
+      const rollback = await repo.updateTask(taskId, {
+        pulled_date: null,
+        pulled_from_order: null,
+      });
+      setData((current) => ({ ...current, tasks: original }));
+      if (!rollback.ok) {
+        notify('The task order failed and the pull could not be cleared. Reloading your roadmap.', 'error');
+        await reload();
+      } else {
+        notify(explainPullSaveFailure(orderResult, "Couldn't pull that task into today. Try again."), 'error');
+      }
+      return orderResult;
+    }
+    return orderResult;
+  };
+
+  const undoPullTask = async (taskId) => {
+    const original = data.tasks;
+    const task = original.find((row) => row.id === taskId);
+    if (
+      !task || task.completed_at || task.pulled_from_order == null ||
+      (task.sessions_completed ?? 0) > 0 || (task.minutes_completed ?? 0) > 0
+    ) return { ok: false, status: 404 };
+
+    const queue = original
+      .filter((row) => row.goal_id === task.goal_id)
+      .sort((a, b) => a.order - b.order);
+    const from = queue.findIndex((row) => row.id === taskId);
+    const to = Math.min(Math.max(task.pulled_from_order - 1, 0), queue.length - 1);
+    queue.splice(to, 0, ...queue.splice(from, 1));
+    const restored = queue.map((row, index) => ({
+      ...row,
+      order: index + 1,
+      ...(row.id === taskId ? { pulled_date: null, pulled_from_order: null } : {}),
+    }));
+    setData((current) => ({
+      ...current,
+      tasks: current.tasks.map((row) => restored.find((item) => item.id === row.id) ?? row),
+    }));
+
+    const clearResult = await repo.updateTask(taskId, {
+      pulled_date: null,
+      pulled_from_order: null,
+    });
+    if (!clearResult.ok) {
+      setData((current) => ({ ...current, tasks: original }));
+      notify(explainPullSaveFailure(clearResult, "Couldn't undo that pull. Try again."), 'error');
+      return clearResult;
+    }
+
+    if (task.order === to + 1) return { ok: true };
+    const orderResult = await repo.reorderTask(taskId, to + 1);
+    if (!orderResult.ok) {
+      const rollback = await repo.updateTask(taskId, {
+        pulled_date: task.pulled_date,
+        pulled_from_order: task.pulled_from_order,
+      });
+      setData((current) => ({ ...current, tasks: original }));
+      if (!rollback.ok) {
+        notify('Undo failed and the pull could not be restored. Reloading your roadmap.', 'error');
+        await reload();
+      } else {
+        notify(explainPullSaveFailure(orderResult, "Couldn't undo that pull. Try again."), 'error');
+      }
+      return orderResult;
+    }
+    return orderResult;
+  };
+
   const markRestDay = async (goalId, date) => {
     const restDay = { id: uuid(), goal_id: goalId, date, created_at: new Date().toISOString() };
     setData((current) => ({ ...current, restDays: [...current.restDays, restDay] }));
@@ -686,6 +820,8 @@ export function AppProvider({ children }) {
     updateTask,
     deleteTask,
     reorderTask,
+    pullTaskIntoToday,
+    undoPullTask,
     markRestDay,
     unmarkRestDay,
     hibernate,

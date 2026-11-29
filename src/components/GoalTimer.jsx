@@ -42,7 +42,7 @@ function drop(goalId) {
   }
 }
 
-export default function GoalTimer({ goal, task, onFinish, autoStart = false }) {
+export default function GoalTimer({ goal, task, onFinish, onSessionStateChange, autoStart = false }) {
   const sessionMins = sessionMinutes(task, goal.daily_minutes);
   const targetMs = sessionMins * 60_000;
   const [state, setState] = useState(() => load(goal.id, task.id));
@@ -59,6 +59,10 @@ export default function GoalTimer({ goal, task, onFinish, autoStart = false }) {
     finishedRef.current = false;
     alarmPlayedRef.current = false;
   }, [goal.id, task.id]);
+
+  useEffect(() => {
+    onSessionStateChange?.(Boolean(state));
+  }, [state, onSessionStateChange]);
 
   useEffect(() => {
     if (!state?.running) return undefined;

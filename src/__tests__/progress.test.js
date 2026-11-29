@@ -44,6 +44,25 @@ describe('computeProgress', () => {
     ];
     expect(computeProgress(tasks, today, [], 60).eta).toBe('2026-12-20');
   });
+
+  it('waits for a future start date on regular tasks too', () => {
+    const tasks = [
+      { completed_at: null, planned_date: '2026-12-01' },
+      { completed_at: null, planned_date: '2026-12-02' },
+    ];
+    expect(computeProgress(tasks, today).eta).toBe('2026-12-03');
+  });
+
+  it('moves the finish estimate forward after a long-form session today', () => {
+    const tasks = [{
+      completed_at: null,
+      total_est_minutes: 900,
+      minutes_completed: 60,
+      planned_date: today,
+      last_session_at: `${today}T10:00:00`,
+    }];
+    expect(computeProgress(tasks, today, [], 60).eta).toBe('2026-11-28');
+  });
 });
 
 describe('computeTodayTotals', () => {
@@ -60,6 +79,19 @@ describe('computeTodayTotals', () => {
       minutesTotal: 90,
       goalsDone: 1,
       goalsTotal: 2,
+    });
+  });
+
+  it('counts a completed long-form session as today\'s goal work', () => {
+    const goals = [{ id: 'a', daily_minutes: 60 }];
+    const tasks = [{
+      goal_id: 'a',
+      completed_at: null,
+      last_session_at: `${today}T10:00:00`,
+    }];
+    expect(computeTodayTotals(goals, tasks, [], today)).toMatchObject({
+      minutesDone: 60,
+      goalsDone: 1,
     });
   });
 });

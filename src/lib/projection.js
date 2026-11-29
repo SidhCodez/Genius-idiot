@@ -16,10 +16,9 @@
 //
 // 4. A task is normally 1 day. A multi-day task (`total_est_minutes`) occupies
 //    `ceil((total_est_minutes - minutes_completed) / daily_minutes)` slots, and
-//    the next task starts after it. A multi-day task waits for its planned
-//    start date when that date is still in the future (long-form tasks). Other
-//    tasks keep the frozen "first pending lands today" rule. `est_minutes` stays
-//    display-only.
+//    the next task starts after it. Every task waits until its planned date when
+//    that date is still in the future; overdue tasks can slide forward to today.
+//    `est_minutes` stays display-only.
 //
 // Invariants for every function in this file:
 //   - Pure: `today` is a parameter, never `new Date()` inside.
@@ -40,6 +39,13 @@ function advance(day, rest) {
   return next;
 }
 
+function advanceSlots(day, slots, rest) {
+  let cursor = day;
+  while (rest.has(cursor)) cursor = addDay(cursor, 1);
+  for (let slot = 0; slot < slots; slot += 1) cursor = advance(cursor, rest);
+  return cursor;
+}
+
 export function computeProjection(tasks, today, restDays = [], dailyMinutes = null) {
   const rest = restSet(restDays);
   const projection = [];
@@ -49,13 +55,26 @@ export function computeProjection(tasks, today, restDays = [], dailyMinutes = nu
     .filter((task) => !task.completed_at)
     .sort((a, b) => a.order - b.order)
     .forEach((task) => {
-      if (task.total_est_minutes != null && task.planned_date > day) day = task.planned_date;
+      const scheduledStart = task.pulled_date === today ? today : task.planned_date;
+      if (scheduledStart > day) day = scheduledStart;
       while (rest.has(day)) day = addDay(day, 1);
+      if (task.total_est_minutes != null && dayOf(task.last_session_at) === today && day <= today) {
+        day = advance(today, rest);
+      }
       const duration = durationInDays(task, dailyMinutes);
+      const plannedSession = task.total_est_minutes != null
+        ? advanceSlots(task.planned_date, task.sessions_completed ?? 0, rest)
+        : task.planned_date;
+      const projectedDays = [];
+      for (let slot = 0, slotDay = day; slot < duration; slot += 1) {
+        projectedDays.push(slotDay);
+        slotDay = advance(slotDay, rest);
+      }
       projection.push({
         ...task,
         projected: day,
-        shift: diffDay(day, task.planned_date),
+        projected_days: projectedDays,
+        shift: diffDay(day, plannedSession),
         duration_in_days: duration,
       });
       // The task holds its slots; rest days pause the queue, not the task.
@@ -67,7 +86,7 @@ export function computeProjection(tasks, today, restDays = [], dailyMinutes = nu
 
 export function maxShift(tasks, today, restDays = [], dailyMinutes = null) {
   const projection = computeProjection(tasks, today, restDays, dailyMinutes);
-  return projection.length ? Math.max(...projection.map((t) => t.shift)) : 0;
+  return projection.length ? Math.max(0, ...projection.map((t) => t.shift)) : 0;
 }
 
 // The first free day after every pending task, used to seed planned_date so a
@@ -79,8 +98,12 @@ export function nextStartDay(tasks, today, restDays = [], dailyMinutes = null) {
     .filter((task) => !task.completed_at)
     .sort((a, b) => a.order - b.order)
     .forEach((task) => {
-      if (task.total_est_minutes != null && task.planned_date > day) day = task.planned_date;
+      const scheduledStart = task.pulled_date === today ? today : task.planned_date;
+      if (scheduledStart > day) day = scheduledStart;
       while (rest.has(day)) day = addDay(day, 1);
+      if (task.total_est_minutes != null && dayOf(task.last_session_at) === today && day <= today) {
+        day = advance(today, rest);
+      }
       const duration = durationInDays(task, dailyMinutes);
       for (let slot = 0; slot < duration; slot += 1) day = advance(day, rest);
     });

@@ -1,10 +1,13 @@
-import { ArrowDown, ArrowUp, Check, Circle, ExternalLink, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, Circle, ExternalLink, Pencil, RotateCcw, Trash2 } from 'lucide-react';
 import { formatDay } from '../lib/dates';
 import TaskNote from './TaskNote';
 
 // One roadmap line: status, title, link, edit/reorder/delete.
 export default function TaskRow({
   task,
+  projectedTask,
+  onUndoPull,
+  undoPullDisabled = false,
   onUndo,
   onEdit,
   onDelete,
@@ -39,10 +42,13 @@ export default function TaskRow({
           {task.title}
         </p>
         <p className="break-words text-xs text-mist mt-0.5">
-          Planned {formatDay(task.planned_date)}
+          {task.total_est_minutes != null && projectedTask?.projected_days?.length
+            ? `Scheduled ${formatDay(projectedTask.projected_days[0])} → ${formatDay(projectedTask.projected_days.at(-1))}`
+            : `Planned ${formatDay(task.planned_date)}`}
+          {projectedTask?.shift > 0 && ` · shifted ${projectedTask.shift} day${projectedTask.shift === 1 ? '' : 's'}`}
           {task.est_minutes ? ` · ${task.est_minutes} min` : ''}
           {task.total_est_minutes != null
-            ? ` · ${task.minutes_completed ?? 0} / ${task.total_est_minutes} min (multi-day)`
+            ? ` · ${task.minutes_completed ?? 0} / ${task.total_est_minutes} min · ${projectedTask?.duration_in_days ?? 0} sessions left`
             : ''}
           {done && task.minutes_spent != null ? ` · logged ${task.minutes_spent} min` : ''}
         </p>
@@ -93,6 +99,17 @@ export default function TaskRow({
         >
           <Pencil className="w-4 h-4" />
         </button>
+        {onUndoPull && task.pulled_from_order != null && !done && !undoPullDisabled &&
+          (task.sessions_completed ?? 0) === 0 && (task.minutes_completed ?? 0) === 0 && (
+          <button
+            type="button"
+            onClick={() => onUndoPull(task.id)}
+            aria-label={`Undo pull for ${task.title}`}
+            className="h-11 w-11 rounded-lg flex items-center justify-center text-slate hover:text-ink hover:bg-ivory lg:h-9 lg:w-9"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => onDelete(task)}

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ExternalLink, Moon, RotateCcw } from 'lucide-react';
@@ -11,8 +12,9 @@ import TaskNote from './TaskNote';
 
 // One goal's card on Today. A rest day pauses the queue, so `projection[0]`
 // only counts as today's task when its projected date is actually today.
-export default function GoalCard({ goal, projection, streak, progress, restToday, doneToday }) {
+export default function GoalCard({ goal, projection, streak, progress, restToday, doneToday, sessionDoneToday }) {
   const { today, completeTask, undoTask, updateTask, markRestDay, unmarkRestDay } = useApp();
+  const [timerStarted, setTimerStarted] = useState(false);
   const task = projection[0];
   const todayTask = task?.projected === today ? task : null;
 
@@ -47,6 +49,9 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
           </>
         ) : task && task.projected > today ? (
           <>
+            {sessionDoneToday && (
+              <p className="mb-2 text-sm font-medium text-sage">Today's session complete.</p>
+            )}
             <p className="font-sans text-lg font-semibold text-ink leading-snug">
               Starts {formatDay(task.projected)}
             </p>
@@ -96,6 +101,7 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
               <GoalTimer
                 goal={goal}
                 task={todayTask}
+                onSessionStateChange={setTimerStarted}
                 onFinish={(minutes) => completeTask(todayTask.id, minutes)}
               />
             </div>
@@ -113,10 +119,11 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
               restToday ? unmarkRestDay(goal.id, today) : markRestDay(goal.id, today)
             }
             aria-pressed={restToday}
-            className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border border-transparent px-3 py-2 text-xs text-slate hover:border-sand hover:text-ink"
+            disabled={!restToday && timerStarted}
+            className="mt-4 inline-flex min-h-[44px] items-center gap-1.5 self-start rounded-xl border border-transparent px-3 py-2 text-xs text-slate hover:border-sand hover:text-ink disabled:cursor-not-allowed disabled:opacity-40"
           >
             <Moon className="w-3.5 h-3.5" aria-hidden="true" />
-            {restToday ? 'Resting today' : 'Mark rest day'}
+            {restToday ? 'Reset rest day' : 'Mark rest day'}
           </button>
         )}
       </div>
@@ -152,6 +159,19 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
             Undo
           </button>
         </motion.div>
+      )}
+
+      {!doneToday && sessionDoneToday && (
+        <div className="mt-4 rounded-xl border border-sage/25 bg-sage/5 px-4 py-3" role="status">
+          <p className="text-sm font-medium text-ink">Today's session complete.</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate">
+            Session {sessionDoneToday.sessions_completed ?? 1} complete · Next session{' '}
+            {(sessionDoneToday.sessions_completed ?? 1) + 1} of {
+              (sessionDoneToday.sessions_completed ?? 1) + (task?.duration_in_days ?? 0)
+            }. {sessionDoneToday.title} · {sessionDoneToday.minutes_completed} / {sessionDoneToday.total_est_minutes} min logged.
+            {task?.projected > today ? ` Starts ${formatDay(task.projected)}.` : ''}
+          </p>
+        </div>
       )}
 
       <footer className="mt-4 border-t border-sand pt-3">

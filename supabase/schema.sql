@@ -81,6 +81,12 @@ alter table public.tasks add column if not exists total_est_minutes integer
   check (total_est_minutes is null or total_est_minutes > 0);
 alter table public.tasks add column if not exists minutes_completed integer
   not null default 0 check (minutes_completed >= 0);
+alter table public.tasks add column if not exists last_session_at timestamptz;
+alter table public.tasks add column if not exists sessions_completed integer
+  not null default 0 check (sessions_completed >= 0);
+alter table public.tasks add column if not exists pulled_date date;
+alter table public.tasks add column if not exists pulled_from_order integer
+  check (pulled_from_order is null or pulled_from_order >= 1);
 
 -- ────────────────────────────────────────────────────────────
 -- 2. INDEXES

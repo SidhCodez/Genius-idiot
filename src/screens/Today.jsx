@@ -283,6 +283,9 @@ export default function Today() {
                     (restDay) => restDay.date === today,
                   )}
                   doneToday={doneToday(goal.id)}
+                  sessionDoneToday={(tasksByGoal[goal.id] ?? []).find(
+                    (task) => task.total_est_minutes != null && dayOf(task.last_session_at) === today,
+                  ) ?? null}
                 />
               ))}
             </div>
