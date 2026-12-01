@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { format, getDay } from 'date-fns';
-import { CheckCircle2, ChevronRight, Flame, ListChecks, Plus, ArrowUpRight, Timer, Shuffle } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { CheckCircle2, ChevronRight, Flame, ListChecks, Plus, ArrowUpRight, Timer } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { addDay, dayOf, fromDay, formatDay } from '../lib/dates';
 import { missedYesterdayCount } from '../lib/missedDay';
@@ -32,7 +32,6 @@ function Stat({ icon: Icon, label, value, suffix, hint }) {
 }
 
 export default function Today() {
-  const navigate = useNavigate();
   const checkedMissedDayRef = useRef(null);
   const {
     loading,
@@ -47,7 +46,6 @@ export default function Today() {
     streaksByGoal,
     progressByGoal,
     shiftHistoryByGoal,
-    reorderTask,
     notify,
   } = useApp();
 
@@ -97,32 +95,6 @@ export default function Today() {
     .filter((row) => row.task);
 
   const focus = nextUp.find((row) => !row.restToday && row.task.projected === today);
-
-  const pickRandomTask = async () => {
-    const candidates = goals.flatMap((goal) => {
-      const restToday = (restDaysByGoal[goal.id] ?? []).some((restDay) => restDay.date === today);
-      if (restToday) return [];
-      const queue = [...(tasksByGoal[goal.id] ?? [])].sort((a, b) => a.order - b.order);
-      const firstPendingIndex = queue.findIndex((task) => !task.completed_at);
-      if (firstPendingIndex < 0) return [];
-      return queue
-        .slice(firstPendingIndex)
-        .filter((task) => !task.completed_at)
-        .filter((task) => task.total_est_minutes == null || task.planned_date <= today)
-        .map((task) => ({ goal, task, targetOrder: firstPendingIndex + 1 }));
-    });
-
-    if (!candidates.length) {
-      notify('Nothing queued to pick right now. Rest days are part of the plan.', 'info');
-      return;
-    }
-
-    const choice = candidates[Math.floor(Math.random() * candidates.length)];
-    const result = await reorderTask(choice.task.id, choice.targetOrder);
-    if (!result?.ok) return;
-    notify(`Picked “${choice.task.title}” for ${choice.goal.name}. It’s today’s task.`, 'success');
-    navigate(`/goal/${choice.goal.id}`);
-  };
 
   const allDone = goals.length > 0 && totals.goalsTotal > 0 && totals.goalsDone === totals.goalsTotal;
   const hour = new Date().getHours();
@@ -180,10 +152,6 @@ export default function Today() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" onClick={pickRandomTask}>
-            <Shuffle className="h-4 w-4" aria-hidden="true" />
-            I’m bored — pick a task
-          </Button>
           {focus && (
             <Link to={`/goal/${focus.goal.id}?focus=start`}>
               <Button variant="secondary">Start focus session</Button>
