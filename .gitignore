@@ -7,3 +7,17 @@ dist-ssr
 .DS_Store
 *.log
 /issues
+
+# Android signing keys and generated build artifacts
+*.keystore
+*.jks
+android-twa/local.properties
+android-twa/app/build/
+android-twa/build/
+android-twa/.gradle/
+android-twa/app-release-signed.apk
+android-twa/app-release-signed.apk.idsig
+android-twa/app-release-unsigned-aligned.apk
+android-twa/app-release-bundle.aab
+releases/*.apk
+releases/*.aab

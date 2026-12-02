@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.geniusidiot.app",
+        "sha256_cert_fingerprints": ["E4:15:13:D2:2E:7C:85:73:FC:1F:FA:C6:21:75:34:C8:11:95:D7:DF:A7:E5:1D:1B:A8:17:C3:8A:6C:C5:A5:00"]
+      }
+    }]
