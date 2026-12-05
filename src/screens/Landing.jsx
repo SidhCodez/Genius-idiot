@@ -18,12 +18,12 @@ import {
 import { useApp } from '../context/AppContext';
 import ThemeToggle from '../components/ThemeToggle';
 import BrandLogo from '../components/BrandLogo';
-import { WordmarkFooter } from '../components/ui/wordmark-footer';
 import Card3D from '../components/motion/Card3D';
 import ScrollReveal from '../components/motion/ScrollReveal';
 import SpotlightCard from '../components/motion/SpotlightCard';
 import ShimmerButton from '../components/motion/ShimmerButton';
 import BGPattern from '../components/ui/BGPattern';
+import DeviceMockup from '../components/ui/device-mockup';
 
 const ParticleWave = lazy(() =>
   import('../components/ui/particle-wave').then((module) => ({ default: module.ParticleWave })),
@@ -147,7 +147,7 @@ export default function Landing() {
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
                 onClick={() => navigate('/')}
-                  className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-champagne px-3 sm:min-h-11 sm:gap-2 sm:px-5 sm:py-2.5 text-xs font-semibold text-parchment shadow-sm transition hover:bg-champagne-light sm:text-sm"
+                  className="welcome-cta inline-flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-champagne px-3 sm:min-h-11 sm:gap-2 sm:px-5 sm:py-2.5 text-xs font-semibold text-parchment shadow-sm transition hover:bg-champagne-light sm:text-sm"
               >
                 <span>Workspace</span> <ArrowRight className="h-4 w-4" />
               </motion.button>
@@ -163,7 +163,7 @@ export default function Landing() {
                   whileHover={{ scale: 1.03 }}
                   whileTap={{ scale: 0.97 }}
                   onClick={() => navigate('/login?mode=login')}
-                  className="inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-champagne px-3 sm:min-h-11 sm:gap-1.5 sm:px-5 sm:py-2 text-xs font-semibold text-parchment shadow-sm transition hover:bg-champagne-light sm:text-sm"
+                  className="welcome-cta inline-flex min-h-10 items-center justify-center gap-1 rounded-xl bg-champagne px-3 sm:min-h-11 sm:gap-1.5 sm:px-5 sm:py-2 text-xs font-semibold text-parchment shadow-sm transition hover:bg-champagne-light sm:text-sm"
                 >
                   <span>Log in</span>
                   <ArrowRight className="h-4 w-4" />
@@ -181,8 +181,17 @@ export default function Landing() {
         </nav>
       </header>
 
-      {/* Hero Section — ParticleWave as immersive background */}
-      <section className="relative mx-auto flex min-h-[100svh] max-w-5xl flex-col justify-center px-4 py-12 text-center sm:px-6 sm:py-16 lg:px-8">
+      {/* Hero Section — left-aligned copy with the framed device on the right */}
+      <section className="relative mx-auto flex min-h-[100svh] max-w-7xl flex-col justify-center px-4 pb-12 pt-32 sm:px-6 sm:pb-16 lg:px-8 lg:pb-16 lg:pt-24">
+        {/* Warm atmospheric glow + hairline grid from the extracted design */}
+        <div
+          aria-hidden="true"
+          className="welcome-hero-glow pointer-events-none absolute inset-0 -z-10"
+        />
+        <div
+          aria-hidden="true"
+          className="welcome-hero-grid pointer-events-none absolute inset-0 -z-10"
+        />
         {/* Full-bleed particle wave behind hero content */}
         <div
           aria-hidden="true"
@@ -191,57 +200,80 @@ export default function Landing() {
         >
           {showWave && (
             <Suspense fallback={null}>
-              <ParticleWave className="w-full h-full opacity-50" />
+              <ParticleWave className="w-full h-full opacity-40" />
             </Suspense>
           )}
           <div className="absolute inset-0 bg-gradient-to-b from-ivory/0 via-ivory/0 to-ivory" />
         </div>
-        {/* Subtle accent glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-10 z-0 h-[200px] w-[280px] -translate-x-1/2 rounded-full bg-champagne/10 blur-[80px] animate-[float_6s_ease-in-out_infinite] sm:h-[260px] sm:w-[420px]"
-        />
 
-        <ScrollReveal className="relative z-10">
-          <div className="inline-flex items-center gap-2 rounded-full border border-sand bg-parchment px-3.5 py-1.5 text-xs font-medium text-slate shadow-sm mb-6">
-            <Sparkles className="h-3.5 w-3.5 text-terracotta" />
-            <span>Anti-debt study architecture</span>
-          </div>
+        <div className="relative z-10 grid w-full items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-10">
+          <ScrollReveal className="text-center lg:text-left">
+            <div className="welcome-eyebrow mb-6 rounded-full border border-sand bg-parchment px-3.5 py-1.5 shadow-sm">
+              <Sparkles className="h-3.5 w-3.5 text-terracotta" aria-hidden="true" />
+              <span>Anti-debt study architecture</span>
+            </div>
 
-          <h1 className="page-heading mx-auto max-w-4xl font-display text-4xl sm:text-6xl lg:text-7xl text-ink tracking-tight break-words">
-            A missed day never becomes overdue debt.
-          </h1>
-          <p className="mx-auto mt-6 max-w-2xl text-base sm:text-xl text-slate leading-relaxed font-sans">
-            A quiet study and work tracker where missed tasks roll forward to tomorrow, everything after slides in order, and your daily load never doubles.
-          </p>
+            <h1 className="page-heading max-w-2xl font-display text-ink break-words">
+              A missed day never becomes{' '}
+              <span className="text-champagne">overdue debt.</span>
+            </h1>
+            <p className="mt-6 max-w-xl text-base sm:text-xl text-slate leading-relaxed font-sans">
+              A quiet study and work tracker where missed tasks roll forward to tomorrow, everything after slides in order, and your daily load never doubles.
+            </p>
 
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-            <ShimmerButton onClick={() => navigate('/login?mode=signup')}>
-              <span>Create free account</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </ShimmerButton>
-            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
-              <Link
-                to="/login?mode=login"
-                className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-sand bg-parchment px-6 py-3 font-medium text-ink hover:border-ink hover:bg-ivory transition shadow-sm"
-              >
-                I already have an account
-              </Link>
-            </motion.div>
-          </div>
+            <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4 lg:justify-start">
+              <ShimmerButton className="welcome-cta" onClick={() => navigate('/login?mode=signup')}>
+                <span>Create free account</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </ShimmerButton>
+              <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+                <Link
+                  to="/login?mode=login"
+                  className="welcome-ghost inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-sand bg-parchment px-6 py-3 font-medium text-ink hover:border-ink hover:bg-ivory transition shadow-sm"
+                >
+                  I already have an account
+                </Link>
+              </motion.div>
+            </div>
 
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2.5 text-xs sm:text-sm text-slate">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> 1 task / goal / day
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> Zero cascading database cron
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> Private by design with RLS
-            </span>
-          </div>
-        </ScrollReveal>
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-x-6 sm:gap-x-8 gap-y-2.5 text-xs sm:text-sm text-slate lg:justify-start">
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> 1 task / goal / day
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> Zero cascading database cron
+              </span>
+              <span className="flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-sage shrink-0" /> Private by design with RLS
+              </span>
+            </div>
+          </ScrollReveal>
+
+          {/* Device preview — blank screen with editorial quote */}
+          <ScrollReveal
+            className="flex justify-center lg:justify-end lg:pr-4"
+            delay={0.12}
+          >
+            <DeviceMockup className="w-full max-w-[250px] sm:max-w-[320px] lg:max-w-none">
+              <div className="device-quote-screen flex h-full w-full flex-col items-center justify-center px-6 pb-8 pt-12 text-center select-none">
+                <div
+                  aria-hidden="true"
+                  className="mb-5 h-[2px] w-7 rounded-full bg-[#FF5B14]/75"
+                />
+                <blockquote className="device-quote-text">
+                  &ldquo;You maybe{' '}
+                  <span className="italic text-[#140A05]">Genius</span> enough to
+                  plan a day but{' '}
+                  <span className="italic text-[#C2410C]">Idiot</span> enough to
+                  miss it&rdquo;
+                </blockquote>
+                <span className="mt-6 font-mono text-[8.5px] uppercase tracking-[0.26em] text-[#140A05]/40">
+                  Genius &middot; Idiot
+                </span>
+              </div>
+            </DeviceMockup>
+          </ScrollReveal>
+        </div>
       </section>
 
       {/* Interactive 3D Perspective Simulation Sandbox */}
@@ -262,7 +294,7 @@ export default function Landing() {
           <Card3D depth={10} className="rounded-2xl border border-sand bg-parchment p-5 sm:p-8 lg:p-10 shadow-card">
             <div className="sm:flex sm:items-end sm:justify-between">
               <div>
-                <h2 className="font-display text-2xl sm:text-4xl text-ink">
+                <h2 className="welcome-h2 font-display text-2xl sm:text-4xl text-ink">
                   Compare the two calendar models
                 </h2>
                 <p className="mt-1 text-xs sm:text-base text-slate">
@@ -425,7 +457,10 @@ export default function Landing() {
       {/* The 3-Step Daily Loop with Spotlight Hover Cards */}
       <section id="workflow" className="landing-section py-12 sm:py-16">
         <ScrollReveal>
-          <h2 className="font-display text-3xl sm:text-4xl text-ink text-center">
+          <div className="text-center">
+            <span className="welcome-eyebrow">The daily loop</span>
+          </div>
+          <h2 className="welcome-h2 mt-3 font-display text-3xl sm:text-4xl text-ink text-center">
             The three-step daily rhythm
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm sm:text-base text-slate">
@@ -472,7 +507,8 @@ export default function Landing() {
           <SpotlightCard className="surface-card rounded-2xl border border-sand bg-parchment p-5 sm:p-8 lg:p-10 shadow-card">
             <div className="sm:flex sm:items-center sm:justify-between">
               <div>
-                <h2 className="font-display text-2xl sm:text-4xl text-ink">
+                <span className="welcome-eyebrow">Roadmaps</span>
+                <h2 className="welcome-h2 mt-2 font-display text-2xl sm:text-4xl text-ink">
                   Structured learning roadmaps
                 </h2>
                 <p className="mt-1 text-xs sm:text-base text-slate">
@@ -554,7 +590,10 @@ export default function Landing() {
       {/* Why Fixed Dates Fail Self-Study (Comparison Matrix) - Fully Responsive */}
       <section id="comparison" className="landing-section py-12 sm:py-16">
         <ScrollReveal>
-          <h2 className="font-display text-3xl sm:text-4xl text-ink text-center">
+          <div className="text-center">
+            <span className="welcome-eyebrow">Why it works</span>
+          </div>
+          <h2 className="welcome-h2 mt-3 font-display text-3xl sm:text-4xl text-ink text-center">
             Why fixed dates fail self-study
           </h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm sm:text-base text-slate">
@@ -621,7 +660,10 @@ export default function Landing() {
       {/* Frequently Asked Questions with Animated Collapse */}
       <section id="faq" className="landing-section py-12 sm:py-16">
         <ScrollReveal>
-          <h2 className="font-display text-3xl sm:text-4xl text-ink text-center">
+          <div className="text-center">
+            <span className="welcome-eyebrow">FAQ</span>
+          </div>
+          <h2 className="welcome-h2 mt-3 font-display text-3xl sm:text-4xl text-ink text-center">
             Frequently asked questions
           </h2>
 
@@ -667,8 +709,8 @@ export default function Landing() {
       {/* Final Call to Action with Spotlight & Shimmer */}
       <section className="landing-section py-12 sm:py-16 text-center">
         <ScrollReveal>
-          <SpotlightCard className="rounded-3xl border border-sand bg-parchment p-7 sm:p-14 shadow-card">
-            <h2 className="font-display text-3xl sm:text-5xl text-ink tracking-tight">
+          <SpotlightCard className="welcome-surface rounded-3xl border border-sand bg-parchment p-7 sm:p-14 shadow-card">
+            <h2 className="welcome-h2 font-display text-3xl sm:text-5xl text-ink tracking-tight">
               Start studying with zero backlog anxiety.
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-sm sm:text-lg text-slate">
@@ -676,14 +718,14 @@ export default function Landing() {
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
-              <ShimmerButton onClick={() => navigate('/login?mode=signup')}>
+              <ShimmerButton className="welcome-cta" onClick={() => navigate('/login?mode=signup')}>
                 <span>Create free account</span>
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </ShimmerButton>
               <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
                 <Link
                   to="/login?mode=login"
-                  className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-sand bg-parchment px-6 sm:px-7 py-3.5 font-medium text-ink hover:border-ink hover:bg-ivory transition shadow-sm text-sm sm:text-base"
+                  className="welcome-ghost inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl border border-sand bg-parchment px-6 sm:px-7 py-3.5 font-medium text-ink hover:border-ink hover:bg-ivory transition shadow-sm text-sm sm:text-base"
                 >
                   I already have an account
                 </Link>
@@ -693,79 +735,50 @@ export default function Landing() {
         </ScrollReveal>
       </section>
       <section id="developer" className="landing-section developer-section py-20 sm:py-28">
-        <motion.div
-          className="developer-layout"
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.25 }}
-          variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.11, delayChildren: 0.08 } } }}
-        >
-          <motion.p className="developer-kicker" variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}>
-            A note from the builder
-          </motion.p>
-          <motion.h2 className="font-display" variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0 } }}>
-            Meet the developer
-          </motion.h2>
-          <div className="developer-body">
+        <div className="developer-layout">
+          <motion.div
+            className="developer-copy"
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.25 }}
+            variants={{ hidden: {}, visible: { transition: { staggerChildren: 0.11, delayChildren: 0.08 } } }}
+          >
+            <motion.p className="developer-kicker" variants={{ hidden: { opacity: 0, y: 12 }, visible: { opacity: 1, y: 0 } }}>A note from the builder</motion.p>
+            <motion.h2 className="font-display" variants={{ hidden: { opacity: 0, y: 18 }, visible: { opacity: 1, y: 0 } }}>Meet the developer</motion.h2>
             <motion.p className="developer-bio" variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}>
               I’m Siddiq. I built Genius Idiot to make showing up for your goals feel lighter: one honest task at a time, without a backlog waiting to punish you.
             </motion.p>
-            <motion.p className="developer-bio developer-bio--muted" variants={{ hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } }}>
-              The app is designed, built and maintained by one person. It keeps your goals, tasks and rest days in Supabase, asks only for an email to sign in, and has no feed, no ads and no AI reading your notes. If something feels off, or a roadmap would help, write to me directly.
-            </motion.p>
-          </div>
-          <motion.div className="developer-links" variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}>
-            <a href="mailto:siddiq080806@gmail.com"><Mail aria-hidden="true" />Email</a>
-            <a href="https://www.linkedin.com/in/siddiq-dev/" target="_blank" rel="noreferrer"><Linkedin aria-hidden="true" />LinkedIn</a>
-            <a href="https://github.com/SidhCodez" target="_blank" rel="noreferrer"><Github aria-hidden="true" />GitHub</a>
-            <a href="https://discord.com/users/sidhdev" target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />Discord <span className="developer-handle">sidhdev</span></a>
+            <motion.div className="developer-links" variants={{ hidden: { opacity: 0, y: 14 }, visible: { opacity: 1, y: 0 } }}>
+              <a href="https://www.linkedin.com/in/siddiq-dev/" target="_blank" rel="noreferrer"><Linkedin aria-hidden="true" />LinkedIn</a>
+              <a href="https://github.com/SidhCodez" target="_blank" rel="noreferrer"><Github aria-hidden="true" />GitHub</a>
+              <a href="mailto:siddiq080806@gmail.com"><Mail aria-hidden="true" />Email</a>
+              <a href="https://discord.com/users/sidhdev" target="_blank" rel="noreferrer"><MessageCircle aria-hidden="true" />Discord <span className="developer-handle">sidhdev</span></a>
+            </motion.div>
           </motion.div>
-          <motion.p className="developer-meta" variants={{ hidden: { opacity: 0, y: 10 }, visible: { opacity: 1, y: 0 } }}>
-            Solo-built · React + Supabase · No telemetry
-          </motion.p>
-        </motion.div>
+        </div>
       </section>
       </main>
 
       {/* Footer */}
-      <WordmarkFooter
-        className="relative z-10"
-        name="Genius Idiot"
-        year={new Date().getFullYear()}
-        description="A study tracker that shows one honest task a day. Your plan stays in your own account, with no backlog to clear and no feed to scroll."
-        email="siddiq080806@gmail.com"
-        status="Private by default"
-        columns={[
-          {
-            title: 'Product',
-            links: [
-              { label: 'Daily simulator', href: '#simulator' },
-              { label: 'Roadmaps', href: '#curriculum' },
-              { label: 'Why it works', href: '#comparison' },
-              { label: 'FAQ', href: '#faq' },
-            ],
-          },
-          {
-            title: 'The app',
-            links: [
-              { label: 'How it works', href: '/how-it-works' },
-              { label: 'Create free account', href: '/login?mode=signup' },
-              { label: 'Log in', href: '/login?mode=login' },
-              { label: 'Inside the app', href: '#workflow' },
-            ],
-          },
-          {
-            title: 'Builder',
-            links: [
-              { label: 'Email Siddiq', href: 'mailto:siddiq080806@gmail.com' },
-              { label: 'LinkedIn', href: 'https://www.linkedin.com/in/siddiq-dev/' },
-              { label: 'GitHub', href: 'https://github.com/SidhCodez' },
-              { label: 'Discord · sidhdev', href: 'https://discord.com/users/sidhdev' },
-            ],
-          },
-        ]}
-        credit={{ label: 'Built solo by Siddiq', href: 'https://www.linkedin.com/in/siddiq-dev/' }}
-      />
+      <footer className="relative z-10 border-t border-sand bg-transparent py-10 sm:py-12">
+        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-4 sm:flex-row sm:px-6 lg:px-8 text-xs text-slate">
+          <div className="flex items-center gap-3">
+            <span className="grid h-7 w-7 place-items-center overflow-hidden rounded-lg bg-white">
+              <BrandLogo className="h-full w-full" />
+            </span>
+            <span className="font-display text-base text-ink">Genius Idiot</span>
+            <span className="hidden sm:inline">· Private, distraction-free study tracking</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-6">
+            <a href="#simulator" className="hover:text-ink transition">Simulator</a>
+            <a href="#curriculum" className="hover:text-ink transition">Roadmaps</a>
+            <a href="#faq" className="hover:text-ink transition">FAQ</a>
+            <a href="#workflow" className="hover:text-ink transition">How it works</a>
+            <Link to="/login?mode=login" className="hover:text-ink transition">Log in</Link>
+          </div>
+        </div>
+      </footer>
       </div>
     </div>
   );
