@@ -380,6 +380,227 @@
   }
 }
 
+/* ───────────────────────────────────────────────────────────────────────────
+   /welcome — "Taste Skill" theme (tokens extracted from tasteskill.dev)
+   Scoped to .welcome-page so the rest of the app keeps the Nordic palette.
+   Palette: warm cream surface, near-black warm ink, burnt-orange accent.
+   ─────────────────────────────────────────────────────────────────────────── */
+/* Deliberately unlayered: these scoped overrides must win over Tailwind
+   utilities (bg-*, rounded-*, text-*) without touching the rest of the app. */
+.welcome-page {
+    /* Colors — extracted: primary #C2410C · secondary #FF5B14 · tertiary #1F6B37
+       surface #F8F4EE · on-surface #1A0E08 · cta #140A05 */
+    --ivory: 248 244 238;
+    --parchment: 253 251 247;
+    --sand: 231 221 208;
+    --ink: 26 14 8;
+    --slate: 79 61 50;
+    --mist: 125 107 95;
+    --obsidian: 20 10 5;
+    --champagne: 194 65 12;
+    --champagne-light: 234 88 12;
+    --sage: 31 107 55;
+    --terracotta: 255 91 20;
+    --bordeaux: 176 42 30;
+    --linen: 250 246 240;
+    --landing-canvas: 248 244 238;
+    --welcome-cta: 20 10 5;
+    --welcome-cta-ink: 255 255 255;
+    /* Layered warm elevation, matching the observed hairlines and soft drops. */
+    --shadow-card:
+      inset 0 0 0 1px rgb(20 10 5 / 0.05),
+      0 1px 2px rgb(20 10 5 / 0.04),
+      0 18px 40px -28px rgb(80 30 5 / 0.25);
+    font-family: 'Google Sans Flex', 'DM Sans', system-ui, sans-serif;
+    background-color: rgb(var(--ivory));
+    color: rgb(var(--ink));
+  }
+
+  [data-theme='dark'] .welcome-page {
+    --ivory: 16 10 7;
+    --parchment: 26 18 13;
+    --sand: 56 41 32;
+    --ink: 250 245 239;
+    --slate: 200 182 169;
+    --mist: 155 136 123;
+    --obsidian: 12 8 5;
+    --champagne: 255 122 61;
+    --champagne-light: 255 145 92;
+    --sage: 74 222 128;
+    --terracotta: 255 122 61;
+    --bordeaux: 248 113 113;
+    --linen: 16 10 7;
+    --landing-canvas: 16 10 7;
+    --welcome-cta: 255 91 20;
+    --welcome-cta-ink: 20 10 5;
+    --shadow-card:
+      inset 0 0 0 1px rgb(255 255 255 / 0.04),
+      0 1px 2px rgb(0 0 0 / 0.5),
+      0 18px 40px -28px rgb(0 0 0 / 0.8);
+  }
+
+  /* Typography — Google Sans Flex with tight negative tracking. */
+  .welcome-page .font-display,
+  .welcome-page .font-sans,
+  .welcome-page .page-heading {
+    font-family: 'Google Sans Flex', 'DM Sans', system-ui, sans-serif;
+  }
+
+  .welcome-page .font-mono {
+    font-family: 'Google Sans Code', 'Space Mono', ui-monospace, monospace;
+  }
+
+  .welcome-page .page-heading {
+    font-weight: 600;
+    font-size: clamp(2.5rem, 8vw, 6.25rem);
+    line-height: 0.96;
+    letter-spacing: -0.042em;
+  }
+
+  .welcome-page .welcome-h2 {
+    font-weight: 600;
+    font-size: clamp(1.85rem, 4vw, 3rem);
+    line-height: 1.03;
+    letter-spacing: -0.035em;
+  }
+
+  .welcome-page .welcome-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: 'Google Sans Code', 'Space Mono', ui-monospace, monospace;
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(var(--champagne));
+  }
+
+  /* Hero atmosphere: warm glow + hairline grid. */
+  .welcome-page .welcome-hero-glow {
+    background: radial-gradient(60% 55% at 50% 34%, rgb(var(--terracotta) / 0.16), transparent 72%);
+  }
+
+  .welcome-page .welcome-hero-grid {
+    background-image:
+      linear-gradient(to right, rgb(var(--ink) / 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgb(var(--ink) / 0.06) 1px, transparent 1px);
+    background-size: 64px 64px;
+    -webkit-mask-image: radial-gradient(ellipse 68% 58% at 50% 40%, #000 28%, transparent 76%);
+    mask-image: radial-gradient(ellipse 68% 58% at 50% 40%, #000 28%, transparent 76%);
+  }
+
+  /* Hero device mockup — a soft studio tilt that settles on hover. */
+  .welcome-page .device-tilt {
+    transform: perspective(1400px) rotateY(-15deg) rotateX(6deg) rotateZ(1.5deg);
+    transform-style: preserve-3d;
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+    animation: welcome-device-float 7s ease-in-out infinite;
+    will-change: transform, translate;
+  }
+
+  .welcome-page .device-tilt:hover {
+    transform: perspective(1400px) rotateY(-7deg) rotateX(2deg) rotateZ(0deg);
+  }
+
+  @keyframes welcome-device-float {
+    0%,
+    100% {
+      translate: 0 0;
+    }
+    50% {
+      translate: 0 -12px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    .welcome-page .device-tilt {
+      transform: perspective(1400px) rotateY(-10deg) rotateX(4deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .welcome-page .device-tilt {
+      transform: none;
+      animation: none;
+      transition: none;
+    }
+  }
+
+  /* Blank mobile screen editorial quote typography */
+  .welcome-page .device-quote-screen {
+    background:
+      radial-gradient(circle at 50% 35%, rgba(255, 91, 20, 0.06), transparent 65%),
+      #F8F4EE;
+  }
+
+  .welcome-page .device-quote-text {
+    font-family: 'Instrument Serif', Georgia, serif;
+    font-size: clamp(1.375rem, 2.1vw, 1.85rem);
+    line-height: 1.24;
+    letter-spacing: -0.015em;
+    color: #140A05;
+    text-wrap: balance;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Buttons — observed CTA is near-black (#140A05) with an 11px radius. */
+  .welcome-page .welcome-cta {
+    border-radius: 0.6875rem;
+    background-color: rgb(var(--welcome-cta));
+    color: rgb(var(--welcome-cta-ink));
+    box-shadow:
+      inset 0 0 0 1px rgb(255 255 255 / 0.12),
+      0 2px 8px -4px rgb(80 30 5 / 0.3);
+  }
+
+  .welcome-page .welcome-cta:hover {
+    background-color: rgb(var(--welcome-cta) / 0.9);
+  }
+
+  .welcome-page .welcome-ghost {
+    border-radius: 0.6875rem;
+    border-color: rgb(var(--sand));
+    background-color: rgb(var(--parchment));
+    color: rgb(var(--ink));
+  }
+
+  .welcome-page .welcome-ghost:hover {
+    border-color: rgb(var(--ink) / 0.55);
+    background-color: rgb(var(--ivory));
+  }
+
+  .welcome-page .welcome-header {
+    border-color: rgb(var(--sand) / 0.9);
+    background-color: rgb(253 251 247 / 0.82);
+    box-shadow:
+      0 1px 0 rgb(20 10 5 / 0.04),
+      0 18px 40px -32px rgb(80 30 5 / 0.35);
+  }
+
+  [data-theme='dark'] .welcome-page .welcome-header {
+    background-color: rgb(24 16 11 / 0.82);
+  }
+
+  .welcome-page .landing-sections {
+    background: linear-gradient(to bottom, rgb(var(--ivory)), rgb(var(--landing-canvas)) 24rem);
+  }
+
+  .welcome-page .landing-sections .shadow-card:hover,
+  .welcome-page .landing-sections .surface-card:hover {
+    box-shadow:
+      inset 0 0 0 1px rgb(20 10 5 / 0.06),
+      0 2px 6px rgb(20 10 5 / 0.05),
+      0 26px 48px -26px rgb(80 30 5 / 0.32);
+  }
+
+  .welcome-page .welcome-surface {
+    border: 1px solid rgb(var(--sand));
+    border-radius: 0.875rem;
+    background-color: rgb(var(--parchment));
+    box-shadow: var(--shadow-card);
+  }
+
 /* Only hide row actions on real hover devices; touch screens keep them visible. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
   .task-actions {
