@@ -53,15 +53,17 @@ export default function TaskRow({
           {done && task.minutes_spent != null ? ` · logged ${task.minutes_spent} min` : ''}
         </p>
         {task.link && (
-          <a
-            href={task.link}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-slate hover:text-champagne"
-          >
-            <span className="min-w-0 break-words">Open link</span>
-            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-          </a>
+          <div className="mt-1">
+            <a
+              href={task.link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex max-w-full items-center gap-1 text-xs text-slate hover:text-champagne"
+            >
+              <span className="min-w-0 break-words">Open link</span>
+              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
         )}
         {onNote && (
           <TaskNote

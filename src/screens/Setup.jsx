@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { CheckCircle2, HelpCircle, Plus } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { usePageReveal } from '../lib/motion';
 import BrandLogo from '../components/BrandLogo';
 import { Button, Card, Input } from '../components/ui';
 import MarkdownImporter from '../components/MarkdownImporter';
@@ -24,6 +25,9 @@ export default function Setup() {
   const [method, setMethod] = useState('cards');
   const [taskStyle, setTaskStyle] = useState('queue');
   const [busy, setBusy] = useState(false);
+  const rootRef = useRef(null);
+
+  usePageReveal(rootRef);
 
   useEffect(() => {
     if (window.location.hash === '#templates') {
@@ -67,9 +71,9 @@ export default function Setup() {
   };
 
   return (
-    <main className="min-h-[100dvh] bg-ivory px-4 py-8 sm:px-6 sm:py-10 lg:py-14">
+    <main ref={rootRef} className="app-canvas min-h-[100dvh] px-4 py-8 sm:px-6 sm:py-10 lg:py-14">
       <div className="mx-auto w-full max-w-5xl">
-        <div className="flex items-start justify-between gap-3">
+        <div data-reveal className="flex items-start justify-between gap-3">
           <div
             data-tour="setup-brand"
             className="flex min-w-0 items-center gap-2 font-display text-xl tracking-tight text-ink sm:text-2xl"
@@ -96,13 +100,18 @@ export default function Setup() {
           <HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />
           New here? See how it works
         </Link>
-        <h1 className="mt-6 font-display text-3xl text-ink sm:text-4xl">Set up your library</h1>
-        <p className="mt-2 text-sm text-slate max-w-xl">
-          One goal, one queue. Create a goal and import its roadmap — one task per day, no
-          deadlines. You can add more goals later.
-        </p>
+        <div data-reveal className="mt-8">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-champagne">
+            Getting started
+          </p>
+          <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">Set up your library</h1>
+          <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate">
+            One goal, one queue. Create a goal and import its roadmap — one task per day, no
+            deadlines. You can add more goals later.
+          </p>
+        </div>
 
-        <Card className="mt-8">
+        <Card data-reveal className="mt-8">
           <form onSubmit={create} className="grid sm:grid-cols-[1fr_140px_auto] gap-3 items-end">
             <Input
               data-tour="goal-name"
@@ -135,7 +144,7 @@ export default function Setup() {
 
         {goals.length === 0 ? (
           <>
-            <Card className="mt-8">
+            <Card data-reveal className="mt-8">
               <h2 className="font-display text-xl text-ink">Add tasks to this goal</h2>
               <p className="mt-1 text-sm text-slate">
                 Create a goal above first. Then choose one task per day, or one long-form task
@@ -145,7 +154,7 @@ export default function Setup() {
             <TemplateGallery className="mt-8" />
           </>
         ) : (
-          <Card className="mt-8 min-w-0">
+          <Card data-reveal className="mt-8 min-w-0">
             <h2 className="font-display text-xl text-ink">Add tasks to this goal</h2>
             <p className="mt-1 text-sm text-slate">
               Pick a goal, then choose a style: one task per day, or one long-form task that
@@ -277,7 +286,7 @@ export default function Setup() {
           </Card>
         )}
 
-        <div className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div data-reveal className="mt-8 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
           <p className="text-xs text-mist">
             {ready
               ? 'Every goal has a roadmap. You are ready.'

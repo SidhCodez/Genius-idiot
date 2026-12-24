@@ -4,8 +4,7 @@ import BrandLogo from './BrandLogo';
 
 export function Button({ variant = 'primary', className = '', children, ...props }) {
   const styles = {
-    primary:
-      'bg-champagne text-parchment hover:bg-champagne-light active:scale-[0.98]',
+    primary: 'action-primary active:scale-[0.98]',
     secondary:
       'bg-transparent text-ink border border-sand hover:border-ink hover:bg-ivory',
     ghost: 'text-slate text-sm hover:text-ink underline-offset-4 hover:underline',
@@ -69,9 +68,9 @@ export function Select({ label, id, children, ...props }) {
   );
 }
 
-export function Card({ className = '', children }) {
+export function Card({ className = '', children, ...props }) {
   return (
-    <div className={`app-card min-w-0 rounded-2xl p-5 sm:p-6 ${className}`}>
+    <div className={`app-card min-w-0 rounded-2xl p-5 sm:p-6 ${className}`} {...props}>
       {children}
     </div>
   );

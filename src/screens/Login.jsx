@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, MailCheck } from 'lucide-react';
+import { ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { Button, Input, Spinner } from '../components/ui';
 import AuthLayout from '../components/AuthLayout';
@@ -16,6 +16,7 @@ export default function Login() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   // Set after a signup that still needs the email confirmed.
   const [pendingEmail, setPendingEmail] = useState('');
   const [cooldown, setCooldown] = useState(0);
@@ -177,15 +178,31 @@ export default function Login() {
             {/* Only new passwords use the stronger floor; existing shorter
                 passwords must still be able to log in. */}
             {mode !== 'forgot' && (
-              <Input
-                label="Password"
-                type="password"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                required
-                minLength={mode === 'signup' ? 8 : undefined}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  label="Password"
+                  type={showPassword ? 'text' : 'password'}
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  required
+                  minLength={mode === 'signup' ? 8 : undefined}
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  className="pr-14"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((current) => !current)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-pressed={showPassword}
+                  className="absolute right-2 top-[29px] grid h-10 w-10 place-items-center rounded-lg text-mist transition hover:bg-sand/60 hover:text-ink"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </div>
             )}
             {mode === 'signup' && (
               <p className="text-xs text-mist -mt-2">At least 8 characters.</p>

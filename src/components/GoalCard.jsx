@@ -1,10 +1,10 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ExternalLink, Moon, RotateCcw } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../lib/dates';
 import { durationInDays } from '../lib/multiday';
+import { gsap, useGSAP } from '../lib/motion';
 import GoalTimer from './GoalTimer';
 import MinutesInput from './MinutesInput';
 import StreakBadge from './StreakBadge';
@@ -15,23 +15,52 @@ import TaskNote from './TaskNote';
 export default function GoalCard({ goal, projection, streak, progress, restToday, doneToday, sessionDoneToday }) {
   const { today, completeTask, undoTask, updateTask, markRestDay, unmarkRestDay } = useApp();
   const [timerStarted, setTimerStarted] = useState(false);
+  const doneRef = useRef(null);
   const task = projection[0];
   const todayTask = task?.projected === today ? task : null;
+
+  useGSAP(() => {
+    if (!doneToday || !doneRef.current) return undefined;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.from(doneRef.current, {
+        opacity: 0,
+        y: 8,
+        duration: 0.3,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+      });
+    });
+    return () => mm.revert();
+  }, { dependencies: [doneToday?.id], revertOnUpdate: true });
 
   return (
     <section
       aria-label={goal.name}
-      className={`surface-card surface-card--interactive rounded-2xl p-5 sm:p-6 flex flex-col ${
+      className={`goal-card surface-card surface-card--interactive flex flex-col rounded-2xl p-5 sm:p-6 ${
         todayTask ? 'border-sand' : 'border-sage/30 bg-sage/5'
       }`}
     >
       <header className="flex items-start justify-between gap-3">
-        <Link
-          to={`/goal/${goal.id}`}
-          className="min-w-0 break-words font-sans text-lg font-semibold text-ink leading-snug hover:text-champagne"
-        >
-          {goal.name}
-        </Link>
+        <div className="flex min-w-0 items-start gap-3">
+          <span
+            aria-hidden="true"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-sand bg-ivory font-mono text-[10px] font-semibold uppercase text-champagne"
+          >
+            {goal.name.slice(0, 2)}
+          </span>
+          <div className="min-w-0">
+            <Link
+              to={`/goal/${goal.id}`}
+              className="block break-words font-sans text-sm font-semibold leading-snug text-slate hover:text-champagne"
+            >
+              {goal.name}
+            </Link>
+            <p className="mt-0.5 text-[10px] font-medium uppercase tracking-[0.12em] text-mist tabular-nums">
+              {goal.daily_minutes} min/day
+            </p>
+          </div>
+        </div>
         <div className="shrink-0">
           <StreakBadge days={streak.current} />
         </div>
@@ -40,8 +69,8 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
       <div className="mt-4 flex-1">
         {restToday ? (
           <>
-            <p className="font-sans text-lg font-semibold text-ink leading-snug">Rest day today</p>
-            <p className="mt-1 text-sm text-slate">
+            <p className="font-display text-2xl leading-tight text-ink">Rest day today</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate">
               {task
                 ? `Next up ${formatDay(task.projected)}: ${task.title}`
                 : 'Nothing queued after today.'}
@@ -52,10 +81,10 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
             {sessionDoneToday && (
               <p className="mb-2 text-sm font-medium text-sage">Today's session complete.</p>
             )}
-            <p className="font-sans text-lg font-semibold text-ink leading-snug">
+            <p className="font-display text-2xl leading-tight text-ink">
               Starts {formatDay(task.projected)}
             </p>
-            <p className="mt-1 break-words text-sm text-slate">{task.title}</p>
+            <p className="mt-1.5 break-words text-sm text-slate">{task.title}</p>
             {task.total_est_minutes != null && (
               <p className="mt-1 text-xs text-mist tabular-nums">
                 {task.total_est_minutes} min ·{' '}
@@ -66,7 +95,7 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
           </>
         ) : todayTask ? (
           <>
-            <p className="break-words font-sans text-lg font-semibold text-ink leading-snug">
+            <p className="break-words font-display text-2xl leading-tight text-ink">
               {todayTask.title}
             </p>
             {todayTask.total_est_minutes != null && (
@@ -77,14 +106,16 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
               </p>
             )}
             {todayTask.link && (
-              <a
-                href={todayTask.link}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-1 inline-flex items-center gap-1 text-sm text-slate hover:text-champagne"
-              >
-                Open resource <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-              </a>
+              <div className="mt-1">
+                <a
+                  href={todayTask.link}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex items-center gap-1 text-sm text-slate hover:text-champagne"
+                >
+                  Open resource <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+                </a>
+              </div>
             )}
             {todayTask.shift > 0 && (
               <p className="mt-2 text-xs text-terracotta tabular-nums">
@@ -107,8 +138,8 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
             </div>
           </>
         ) : (
-          <p className="font-display text-lg text-ink">
-            Everything done for today. <span className="text-slate text-base">Rest well.</span>
+          <p className="font-display text-2xl leading-tight text-ink">
+            Everything done for today. <span className="font-sans text-sm text-slate">Rest well.</span>
           </p>
         )}
 
@@ -129,10 +160,8 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
       </div>
 
       {doneToday && (
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.22, ease: 'easeOut' }}
+        <div
+          ref={doneRef}
           className="mt-4 rounded-xl border border-sage/25 bg-sage/5 px-4 py-3"
           role="status"
         >
@@ -158,7 +187,7 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
             <RotateCcw className="w-3 h-3" aria-hidden="true" />
             Undo
           </button>
-        </motion.div>
+        </div>
       )}
 
       {!doneToday && sessionDoneToday && (
@@ -178,9 +207,24 @@ export default function GoalCard({ goal, projection, streak, progress, restToday
         {progress.total > 0 && progress.done === progress.total ? (
           <p className="text-xs text-sage tabular-nums">Roadmap complete · {progress.total} tasks</p>
         ) : (
-          <p className="text-xs text-mist tabular-nums">
-            {progress.done} / {progress.total} tasks · est. finish {formatDay(progress.eta)}
-          </p>
+          <>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs text-mist tabular-nums">
+              <span>
+                {progress.done} / {progress.total} tasks
+              </span>
+              <span>est. finish {formatDay(progress.eta)}</span>
+            </div>
+            <div
+              className="mt-2 h-1 overflow-hidden rounded-full bg-sand/70"
+              role="progressbar"
+              aria-valuenow={progress.pct}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label={`${goal.name} roadmap progress`}
+            >
+              <div className="h-full rounded-full bg-champagne" style={{ width: `${progress.pct}%` }} />
+            </div>
+          </>
         )}
       </footer>
     </section>

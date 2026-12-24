@@ -178,7 +178,7 @@ export default function GoalTimer({ goal, task, onFinish, onSessionStateChange, 
       <button
         type="button"
         onClick={() => begin(0)}
-        className="inline-flex items-center gap-2 rounded-xl bg-champagne px-4 py-3 sm:py-2.5 font-medium text-parchment hover:bg-champagne-light active:scale-[0.98] transition"
+        className="action-primary inline-flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3 font-medium transition active:scale-[0.98] sm:w-auto sm:py-2.5"
       >
         <Play className="w-4 h-4" aria-hidden="true" />
         Start · {sessionMins} min
@@ -193,7 +193,7 @@ export default function GoalTimer({ goal, task, onFinish, onSessionStateChange, 
           role="dialog"
           aria-modal="true"
           aria-label="Focus mode"
-          className="fixed inset-0 z-[60] flex min-h-dvh flex-col items-center justify-center overflow-y-auto bg-obsidian px-5 py-8 text-linen sm:px-8"
+          className="focus-card fixed inset-0 z-[60] flex min-h-dvh flex-col items-center justify-center overflow-y-auto px-5 py-8 text-linen sm:px-8"
         >
           <div className="flex w-full max-w-5xl flex-1 flex-col items-center justify-center text-center">
             <p className="text-xs font-semibold uppercase tracking-[0.24em] text-linen/50">
@@ -320,7 +320,7 @@ export default function GoalTimer({ goal, task, onFinish, onSessionStateChange, 
           <button
             type="button"
             onClick={() => begin(elapsed)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-champagne px-3 py-2.5 text-sm font-medium text-parchment hover:bg-champagne-light sm:py-1.5"
+            className="action-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-sm font-medium sm:py-1.5"
           >
             <Play className="w-3.5 h-3.5" aria-hidden="true" />
             Resume

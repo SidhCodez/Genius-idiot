@@ -5,7 +5,7 @@ export default function ProgressRing({ value, max, size = 96, label, tone = 'lig
   const circumference = 2 * Math.PI * radius;
   const palette =
     tone === 'dark'
-      ? { track: 'rgba(255,255,255,0.18)', stroke: 'rgb(var(--sage))', text: 'text-linen' }
+      ? { track: 'rgba(255,255,255,0.16)', stroke: 'rgb(var(--champagne-light))', text: 'text-linen' }
       : { track: 'rgb(var(--sand))', stroke: 'rgb(var(--champagne))', text: 'text-ink' };
 
   return (
@@ -29,6 +29,7 @@ export default function ProgressRing({ value, max, size = 96, label, tone = 'lig
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={circumference * (1 - pct)}
+          data-progress-ring
           className="transition-all duration-500"
         />
       </svg>

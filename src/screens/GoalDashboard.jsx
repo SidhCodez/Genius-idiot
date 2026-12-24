@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { format } from 'date-fns';
 import { ArrowLeft, ArrowUpRight, CalendarDays, ExternalLink, EyeOff, Flame, Moon, RotateCcw, Share2, Target } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { fromDay, formatDay, dayOf } from '../lib/dates';
 import { durationInDays } from '../lib/multiday';
+import { usePageReveal } from '../lib/motion';
 import { Badge, Button, Card, EmptyState } from '../components/ui';
 import ShiftNotice from '../components/ShiftNotice';
 import SmartCalendar from '../components/SmartCalendar';
@@ -16,9 +17,9 @@ import GoalTimer from '../components/GoalTimer';
 
 function MiniStat({ icon: Icon, label, value, hint }) {
   return (
-    <div className="min-w-0 rounded-2xl border border-sand bg-parchment p-4 shadow-card">
+    <div data-reveal className="surface-card min-w-0 rounded-2xl p-4">
       <div className="flex items-center gap-2 text-mist">
-        <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        <Icon className="h-3.5 w-3.5 shrink-0 text-champagne" aria-hidden="true" />
         <span className="text-[10px] font-semibold uppercase tracking-[0.14em]">{label}</span>
       </div>
       <p className="mt-2 break-words font-display text-2xl leading-none tabular-nums text-ink">
@@ -56,7 +57,10 @@ export default function GoalDashboard() {
   const [accepted, setAccepted] = useState(false);
   const [sharingBusy, setSharingBusy] = useState(false);
   const [timerStarted, setTimerStarted] = useState(false);
+  const rootRef = useRef(null);
   const goal = goals.find((row) => row.id === goalId);
+
+  usePageReveal(rootRef, [goal?.id]);
 
   if (!goal) {
     return (
@@ -133,7 +137,7 @@ export default function GoalDashboard() {
   };
 
   return (
-    <div className="grid min-w-0 gap-6">
+    <div ref={rootRef} className="grid min-w-0 gap-6">
       <div>
         <Link
           to="/"
@@ -143,13 +147,16 @@ export default function GoalDashboard() {
           Today
         </Link>
 
-        <div className="mt-4 flex flex-wrap items-end justify-between gap-4">
+        <div data-reveal className="mt-4 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h1 className="break-words font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-champagne">
+              Goal · {goal.daily_minutes} min/day
+            </p>
+            <h1 className="mt-2 break-words font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">
               {goal.name}
             </h1>
             <p className="mt-2 text-sm text-slate tabular-nums">
-              {goal.daily_minutes} min/day · {progress.done} / {progress.total} tasks · est. finish{' '}
+              {progress.done} / {progress.total} tasks · est. finish{' '}
               {format(fromDay(progress.eta), 'MMM d, yyyy')}
             </p>
           </div>
@@ -208,7 +215,7 @@ export default function GoalDashboard() {
       </div>
 
       {restToday && (
-        <div className="flex items-center gap-2 rounded-xl border border-champagne/30 bg-champagne/10 px-4 py-3">
+        <div data-reveal className="flex items-center gap-2 rounded-xl border border-champagne/30 bg-champagne/10 px-4 py-3">
           <Moon className="h-4 w-4 text-champagne" aria-hidden="true" />
           <p className="text-sm text-ink">
             Rest day today. Nothing is due — the queue resumes tomorrow.
@@ -217,11 +224,11 @@ export default function GoalDashboard() {
       )}
 
       {todayTask && !restToday && (
-        <Card>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate">
+        <Card data-reveal className="task-spotlight">
+          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-champagne">
             Today's task
           </h2>
-          <p className="mt-2 break-words font-display text-2xl text-ink">{todayTask.title}</p>
+          <p className="mt-2 break-words font-display text-3xl leading-tight text-ink">{todayTask.title}</p>
           {todayTask.total_est_minutes != null && (
             <p className="mt-1 text-xs text-mist tabular-nums">
               {todayTask.minutes_completed ?? 0} / {todayTask.total_est_minutes} min ·{' '}
@@ -268,11 +275,11 @@ export default function GoalDashboard() {
       )}
 
       {!todayTask && !restToday && projection[0]?.projected > today && (
-        <Card>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-slate">
+        <Card data-reveal>
+          <h2 className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-champagne">
             {sessionDoneToday ? "Today's session complete" : 'Upcoming task'}
           </h2>
-          <p className="mt-2 break-words font-display text-2xl text-ink">{projection[0].title}</p>
+          <p className="mt-2 break-words font-display text-3xl leading-tight text-ink">{projection[0].title}</p>
           {sessionDoneToday && (
             <p className="mt-1 text-sm text-sage">
               Session {sessionsCompleted} complete · Next session {sessionsCompleted + 1} of {sessionsTotal}
@@ -330,7 +337,7 @@ export default function GoalDashboard() {
 
       <div className="grid min-w-0 gap-6 lg:grid-cols-3">
         <div className="grid min-w-0 content-start gap-6 lg:col-span-2">
-          <Card>
+          <Card data-reveal>
             <h2 className="font-display text-xl text-ink">Next 7 days</h2>
             <p className="mt-1 mb-4 text-sm text-slate">
               Each daily task or long-form session on its scheduled day.
@@ -338,7 +345,7 @@ export default function GoalDashboard() {
             <SmartCalendar projection={projection} today={today} />
           </Card>
 
-          <Card>
+          <Card data-reveal>
             <h2 className="font-display text-xl text-ink">Roadmap</h2>
             <p className="mt-1 mb-4 text-sm text-slate">
               One task per day. Tasks complete when their timer finishes; reordering changes what
@@ -359,13 +366,13 @@ export default function GoalDashboard() {
         </div>
 
         <div className="grid min-w-0 content-start gap-6">
-          <Card>
+          <Card data-reveal>
             <h2 className="font-display text-xl text-ink">Shift over time</h2>
             <p className="mt-1 mb-4 text-sm text-slate">How far the queue had slipped, day by day.</p>
             <ShiftGraph history={shiftHistoryByGoal[goal.id] ?? []} />
           </Card>
 
-          <Card>
+          <Card data-reveal>
             <h2 className="font-display text-xl text-ink">Completed days</h2>
             <p className="mt-1 mb-4 text-sm text-slate">
               One square per day, from completed tasks.

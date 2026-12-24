@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../lib/dates';
+import { gsap, useGSAP } from '../lib/motion';
 import BrandLogo from './BrandLogo';
 import ThemeToggle from './ThemeToggle';
 import useFocusTrap from './useFocusTrap';
@@ -50,7 +51,9 @@ function GoalNavItem({ goal, streak, onNavigate }) {
       onClick={onNavigate}
       className={({ isActive }) =>
         `flex min-h-[44px] items-center gap-2.5 rounded-xl px-2.5 py-2 text-sm transition ${
-          isActive ? 'bg-ivory font-medium text-ink' : 'text-slate hover:bg-ivory hover:text-ink'
+          isActive
+            ? 'bg-ivory font-medium text-ink ring-1 ring-sand'
+            : 'text-slate hover:bg-ivory/70 hover:text-ink'
         }`
       }
     >
@@ -78,11 +81,11 @@ function SidePanel({ onNavigate, compact = false, onFeedback }) {
       }`}
     >
       <Link to="/" onClick={onNavigate} className="flex items-center gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl bg-white shadow-card">
+        <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-2xl border border-sand/70 bg-white shadow-card">
           <BrandLogo className="h-full w-full" />
         </span>
         <span className="min-w-0">
-          <span className="block font-display text-[19px] leading-tight text-ink">Genius Idiot</span>
+          <span className="block font-display text-[21px] leading-tight text-ink">Genius Idiot</span>
           <span className="mt-0.5 block text-[11px] text-mist">
             Your learning library
           </span>
@@ -90,7 +93,7 @@ function SidePanel({ onNavigate, compact = false, onFeedback }) {
       </Link>
 
       <nav aria-label="Main">
-        <p className="px-2 text-xs font-semibold text-mist">Workspace</p>
+        <p className="px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-mist">Workspace</p>
         <div className="mt-2 grid gap-1">
           <MenuItem to="/" icon={LayoutDashboard} label="Dashboard" onNavigate={onNavigate} end />
           <MenuItem to="/setup" icon={Plus} label="New goal" onNavigate={onNavigate} />
@@ -99,7 +102,7 @@ function SidePanel({ onNavigate, compact = false, onFeedback }) {
       </nav>
 
       <nav aria-label="Goals" className={compact ? '' : 'flex min-h-0 flex-1 flex-col'}>
-        <p className="px-2 text-xs font-semibold text-mist">
+        <p className="px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-mist">
           Your goals
         </p>
         <div className={compact ? 'mt-2 grid gap-1' : 'mt-2 grid gap-1 overflow-y-auto pr-0.5'}>
@@ -119,11 +122,11 @@ function SidePanel({ onNavigate, compact = false, onFeedback }) {
       </nav>
 
       <div className="border-t border-sand pt-3">
-        <p className="px-2 text-xs font-semibold text-mist">Take a break</p>
+        <p className="px-2 font-mono text-[10px] uppercase tracking-[0.16em] text-mist">Take a break</p>
         <HibernationControl />
       </div>
 
-      <div className={`rounded-2xl bg-obsidian p-4 shadow-card ${compact ? '' : 'mt-auto'}`}>
+      <div className={`focus-card rounded-2xl border border-linen/10 p-4 shadow-card ${compact ? '' : 'mt-auto'}`}>
         <div className="flex items-center justify-between">
           <span className="text-xs font-medium text-linen/65">
             Overall streak
@@ -184,6 +187,8 @@ export default function AppShell() {
     }
   });
   const drawerRef = useRef(null);
+  const drawerBackdropRef = useRef(null);
+  const mainContentRef = useRef(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const close = () => setDrawerOpen(false);
@@ -229,20 +234,47 @@ export default function AppShell() {
 
   useFocusTrap(drawerOpen, drawerRef, close);
 
+  useGSAP(() => {
+    if (!mainContentRef.current) return undefined;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      gsap.fromTo(
+        mainContentRef.current,
+        { opacity: 0.55, y: 8 },
+        { opacity: 1, y: 0, duration: 0.35, ease: 'power2.out', clearProps: 'transform,opacity' },
+      );
+    });
+    return () => mm.revert();
+  }, { dependencies: [pathname], revertOnUpdate: true });
+
+  useGSAP(() => {
+    if (!drawerOpen) return undefined;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      if (drawerBackdropRef.current) {
+        gsap.from(drawerBackdropRef.current, { opacity: 0, duration: 0.2 });
+      }
+      if (drawerRef.current) {
+        gsap.from(drawerRef.current, { xPercent: -100, duration: 0.32, ease: 'power3.out' });
+      }
+    });
+    return () => mm.revert();
+  }, { dependencies: [drawerOpen], revertOnUpdate: true });
+
   return (
     <div className="min-h-screen w-full bg-parchment">
       <div className="flex min-h-screen w-full flex-col bg-parchment sm:flex-row">
         {sidebarOpen && (
           <aside
             data-tour="sidebar"
-            className="hidden w-64 shrink-0 flex-col border-r border-sand bg-parchment p-5 lg:flex xl:w-[272px]"
+            className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col self-start border-r border-sand bg-parchment p-5 lg:flex xl:w-[272px]"
           >
             <SidePanel onFeedback={openFeedback} />
           </aside>
         )}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-sand bg-parchment px-4 py-3 sm:gap-3 sm:px-6 lg:px-8">
+          <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-sand/80 bg-parchment/85 px-4 py-3 backdrop-blur-xl sm:gap-3 sm:px-6 lg:px-8">
             <button
               type="button"
               onClick={toggleSidebar}
@@ -264,7 +296,7 @@ export default function AppShell() {
               <Menu className="w-5 h-5" />
             </button>
 
-            <div className="hidden min-w-0 items-center gap-2 rounded-xl border border-sand bg-ivory px-3 py-2 md:flex">
+            <div className="hidden min-w-0 items-center gap-2 rounded-xl border border-sand bg-ivory/80 px-3 py-2 md:flex">
               <CalendarDays className="h-4 w-4 shrink-0 text-champagne" aria-hidden="true" />
               <span className="truncate text-[13px] font-medium text-slate">{formatDay(today)}</span>
             </div>
@@ -322,8 +354,8 @@ export default function AppShell() {
             </div>
           </header>
 
-          <main className="min-w-0 flex-1 bg-ivory">
-            <div className="w-full px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          <main className="app-canvas min-w-0 flex-1">
+            <div ref={mainContentRef} className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
               <Outlet />
             </div>
           </main>
@@ -332,7 +364,11 @@ export default function AppShell() {
 
       {drawerOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-obsidian/40 backdrop-blur-sm" onClick={close} />
+          <div
+            ref={drawerBackdropRef}
+            className="absolute inset-0 bg-obsidian/40 backdrop-blur-sm"
+            onClick={close}
+          />
           <div
             id="mobile-menu"
             ref={drawerRef}

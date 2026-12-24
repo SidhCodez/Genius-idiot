@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -15,6 +15,7 @@ import {
 import { Badge, Button, Card } from '../components/ui';
 import { useApp } from '../context/AppContext';
 import { hasSeenGuide, markGuideSeen } from '../lib/guide';
+import { usePageReveal } from '../lib/motion';
 
 // A plain-language guide for someone who just signed up. No state, no data:
 // it explains the model, not the user's numbers.
@@ -69,6 +70,9 @@ export default function HowItWorks() {
   const navigate = useNavigate();
   // The gate opens after this is set; AuthGuard re-checks it on the next route.
   const [read, setRead] = useState(() => hasSeenGuide(authUser?.id));
+  const rootRef = useRef(null);
+
+  usePageReveal(rootRef);
 
   const confirm = () => {
     if (authUser?.id) markGuideSeen(authUser.id);
@@ -77,13 +81,13 @@ export default function HowItWorks() {
   };
 
   return (
-    <div className="mx-auto grid w-full max-w-[1600px] gap-8">
-      <header>
+    <div ref={rootRef} className="mx-auto grid w-full max-w-5xl gap-8">
+      <header data-reveal>
         <Badge tone="champagne">How it works</Badge>
-        <h1 className="mt-3 font-display text-3xl text-ink">
+        <h1 className="mt-3 font-display text-4xl font-medium leading-tight tracking-tight text-ink sm:text-5xl">
           A missed day never becomes overdue debt.
         </h1>
-        <p className="mt-2 text-sm text-slate max-w-2xl">
+        <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-slate">
           Most trackers turn a skipped day into a pile of red. This one moves the queue: what you
           did not do today becomes tomorrow's task, and everything behind it slides one day later.
           The daily load never grows. That is the whole idea — the rest of the app exists to keep
@@ -98,7 +102,7 @@ export default function HowItWorks() {
 
         <ol className="grid gap-3">
           {steps.map((step, index) => (
-            <li key={step.title}>
+            <li key={step.title} data-reveal>
               <Card className="flex gap-4 sm:gap-5">
                 <span
                   aria-hidden="true"
@@ -124,7 +128,7 @@ export default function HowItWorks() {
           A normal day
         </h2>
 
-        <Card>
+        <Card data-reveal>
           <ol className="grid gap-3 text-sm text-slate">
             {[
               'Open Today. The top card is your load: minutes done out of minutes planned, and goals done out of goals.',
@@ -150,7 +154,7 @@ export default function HowItWorks() {
 
         <div className="grid gap-4 sm:grid-cols-2">
           {facts.map((fact) => (
-            <Card key={fact.title}>
+            <Card key={fact.title} data-reveal>
               <h3 className="flex items-center gap-2 font-display text-lg text-ink">
                 <fact.icon className="w-4 h-4 text-champagne" aria-hidden="true" />
                 {fact.title}
@@ -165,7 +169,7 @@ export default function HowItWorks() {
         <h2 id="how-data" className="font-display text-xl text-ink">
           Your data
         </h2>
-        <Card>
+        <Card data-reveal>
           <div className="flex gap-4">
             <ShieldCheck className="w-5 h-5 text-sage shrink-0 mt-0.5" aria-hidden="true" />
             <div className="text-sm text-slate grid gap-2">
@@ -188,7 +192,7 @@ export default function HowItWorks() {
       </section>
 
       {read ? (
-        <div className="flex flex-wrap items-center gap-3">
+        <div data-reveal className="flex flex-wrap items-center gap-3">
           <Link to="/">
             <Button>
               Go to today
@@ -203,7 +207,7 @@ export default function HowItWorks() {
           </Link>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-champagne/40 bg-champagne/10 p-5">
+        <div data-reveal className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-champagne/40 bg-champagne/10 p-5">
           <div className="min-w-0">
             <p className="text-sm font-medium text-ink">Read it? This screen only appears once.</p>
             <p className="mt-1 text-xs text-slate">
