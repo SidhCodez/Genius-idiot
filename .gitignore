@@ -3,6 +3,7 @@ node_modules/
 
 # ── Build output ─────────────────────────────────────────────
 dist/
+dist-ssr/
 .vite/
 
 # ── Logs ─────────────────────────────────────────────────────
@@ -16,6 +17,9 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 .obsidian/
+
+# ── Local issue notes ────────────────────────────────────────
+/issues
 
 # ── Environment files ────────────────────────────────────────
 # NOTE: .env.local IS intentionally tracked. It holds only the public
