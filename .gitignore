@@ -1,23 +1,48 @@
-node_modules
-dist
-dist-ssr
-.env
-.env.local
-.env.*.local
-.DS_Store
-*.log
-/issues
+# ── Dependencies ─────────────────────────────────────────────
+node_modules/
 
-# Android signing keys and generated build artifacts
+# ── Build output ─────────────────────────────────────────────
+dist/
+.vite/
+
+# ── Logs ─────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ── OS / editor noise ────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.obsidian/
+
+# ── Environment files ────────────────────────────────────────
+# NOTE: .env.local IS intentionally tracked. It holds only the public
+# Supabase URL and the publishable/anon key, and Vercel has no environment
+# variables set, so the build reads it from the repo.
+# NEVER put a service_role / private key in any VITE_* variable.
+.env
+.env.*.local
+.env.production.local
+.env.development.local
+!.env.local
+
+# ── Tests / coverage ─────────────────────────────────────────
+coverage/
+
+# Android signing material and build output
 *.keystore
 *.jks
 android-twa/local.properties
 android-twa/app/build/
-android-twa/build/
 android-twa/.gradle/
 android-twa/app-release-signed.apk
 android-twa/app-release-signed.apk.idsig
 android-twa/app-release-unsigned-aligned.apk
 android-twa/app-release-bundle.aab
+
+# Android source build outputs and distributable binaries
+android-twa/build/
 releases/*.apk
 releases/*.aab

@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { format, getDay } from 'date-fns';
-import { CheckCircle2, ChevronRight, Flame, ListChecks, Plus, ArrowUpRight, Timer } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Flame, ListChecks, Play, Plus, ArrowUpRight, Timer } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { addDay, dayOf, fromDay, formatDay } from '../lib/dates';
 import { missedYesterdayCount } from '../lib/missedDay';
+import { gsap, useGSAP } from '../lib/motion';
 import { Button, Card, EmptyState, Skeleton } from '../components/ui';
 import GoalCard from '../components/GoalCard';
 import ProgressRing from '../components/ProgressRing';
@@ -15,24 +16,27 @@ const shortDay = (day) => format(fromDay(day), 'EEEEE');
 
 function Stat({ icon: Icon, label, value, suffix, hint }) {
   return (
-    <div className="surface-card rounded-2xl p-5">
+    <div data-reveal className="min-w-0 bg-parchment px-4 py-4 sm:px-5 sm:py-5">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[12px] font-medium text-slate">{label}</p>
-        <span className="grid h-8 w-8 place-items-center rounded-full bg-ivory text-champagne">
-          <Icon className="h-4 w-4" aria-hidden="true" />
+        <p className="min-h-[2.2em] text-[10px] font-medium uppercase leading-tight tracking-[0.08em] text-mist sm:min-h-0 sm:text-[11px] sm:tracking-[0.1em]">
+          {label}
+        </p>
+        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-champagne/10 text-champagne">
+          <Icon className="h-3.5 w-3.5" aria-hidden="true" />
         </span>
       </div>
-      <p className="mt-3 font-display text-3xl leading-none tabular-nums text-ink">
-        {value}
-        {suffix && <span className="ml-1 font-sans text-sm text-mist">{suffix}</span>}
+      <p className="mt-3 font-display text-3xl leading-none tabular-nums text-ink sm:text-[2rem]">
+        <span data-stat-value={value}>{value}</span>
+        {suffix && <span className="ml-1 font-sans text-xs text-mist">{suffix}</span>}
       </p>
-      {hint && <p className="mt-2 text-xs text-mist">{hint}</p>}
+      {hint && <p className="mt-2 text-xs leading-relaxed text-mist">{hint}</p>}
     </div>
   );
 }
 
 export default function Today() {
   const checkedMissedDayRef = useRef(null);
+  const rootRef = useRef(null);
   const {
     loading,
     today,
@@ -70,6 +74,61 @@ export default function Today() {
       );
     }
   }, [loading, today, authUser?.id, goals, tasksByGoal, restDaysByGoal, notify]);
+
+  useGSAP(() => {
+    if (loading || !rootRef.current) return undefined;
+    const mm = gsap.matchMedia();
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const root = rootRef.current;
+      const hero = gsap.utils.toArray('[data-hero-item]', root);
+      const reveals = gsap.utils.toArray('[data-reveal]', root);
+      const goalCards = gsap.utils.toArray('.goal-card', root);
+      const bars = gsap.utils.toArray('[data-week-bar]', root);
+      const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
+
+      if (hero.length) {
+        tl.from(hero, { opacity: 0, y: 16, duration: 0.55, stagger: 0.07, clearProps: 'transform,opacity' }, 0);
+      }
+      if (reveals.length) {
+        tl.from(reveals, { opacity: 0, y: 14, duration: 0.5, stagger: 0.05, clearProps: 'transform,opacity' }, 0.12);
+      }
+      if (goalCards.length) {
+        tl.from(goalCards, { opacity: 0, y: 16, duration: 0.5, stagger: 0.07, clearProps: 'transform,opacity' }, 0.18);
+      }
+      if (bars.length) {
+        tl.from(bars, { scaleY: 0, transformOrigin: 'bottom', duration: 0.5, stagger: 0.04, clearProps: 'transform' }, 0.3);
+      }
+
+      gsap.utils.toArray('[data-stat-value]', root).forEach((el) => {
+        const target = Number(el.dataset.statValue);
+        if (!Number.isFinite(target) || target === 0) return;
+        const counter = { value: 0 };
+        tl.to(counter, {
+          value: target,
+          duration: 0.8,
+          snap: { value: 1 },
+          onUpdate: () => {
+            el.textContent = String(Math.round(counter.value));
+          },
+        }, 0.15);
+      });
+
+      const ring = root.querySelector('[data-progress-ring]');
+      if (ring) {
+        const total = Number(ring.getAttribute('stroke-dasharray'));
+        const target = Number(ring.getAttribute('stroke-dashoffset'));
+        if (Number.isFinite(total) && Number.isFinite(target)) {
+          tl.fromTo(
+            ring,
+            { attr: { 'stroke-dashoffset': total } },
+            { attr: { 'stroke-dashoffset': target }, duration: 1, ease: 'power3.out' },
+            0.15,
+          );
+        }
+      }
+    });
+    return () => mm.revert();
+  }, { scope: rootRef, dependencies: [loading, goals.length], revertOnUpdate: true });
 
   const doneToday = (goalId) =>
     (tasksByGoal[goalId] ?? []).find((task) => dayOf(task.completed_at) === today) ?? null;
@@ -137,28 +196,39 @@ export default function Today() {
   }
 
   return (
-    <div>
+    <div ref={rootRef}>
       <DashboardTour enabled={goals.length > 0} />
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-3xl font-medium tracking-tight text-ink sm:text-4xl">
+      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-0">
+          <p
+            data-hero-item
+            className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-champagne"
+          >
+            {format(fromDay(today), 'EEEE, MMMM d')} <span aria-hidden="true">·</span> Today
+          </p>
+          <h1
+            data-hero-item
+            className="mt-2 font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl"
+          >
             {greeting}
           </h1>
-          <p className="mt-2 text-sm text-slate">
-            {format(fromDay(today), 'EEEE, MMMM d')} ·{' '}
+          <p data-hero-item className="mt-2 max-w-xl text-sm leading-relaxed text-slate">
             {focus
               ? `Here’s your ${focus.goal.daily_minutes}-minute task: ${focus.task.title}.`
               : 'A little progress goes a long way.'}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div data-hero-item className="flex flex-wrap items-center gap-2">
           {focus && (
             <Link to={`/goal/${focus.goal.id}?focus=start`}>
-              <Button variant="secondary">Start focus session</Button>
+              <Button>
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Start focus session
+              </Button>
             </Link>
           )}
           <Link to="/setup">
-            <Button>
+            <Button variant={focus ? 'secondary' : 'primary'}>
               <Plus className="h-4 w-4" aria-hidden="true" />
               New goal
             </Button>
@@ -166,7 +236,7 @@ export default function Today() {
         </div>
       </header>
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-sand bg-sand shadow-card lg:grid-cols-4">
         <Stat
           icon={Timer}
           label="Time invested"
@@ -198,8 +268,11 @@ export default function Today() {
       </div>
 
       {goals.length === 0 ? (
-        <div className="mt-6">
-          <div className="rounded-2xl border border-sand bg-parchment shadow-card">
+        <div className="mt-8">
+          <div
+            data-reveal
+            className="rounded-2xl border border-dashed border-sand bg-parchment shadow-card"
+          >
             <EmptyState
               headline="No goals yet"
               helper="Create a goal and import its roadmap to see today's task."
@@ -216,12 +289,12 @@ export default function Today() {
           <TemplateGallery className="mt-8" />
         </div>
       ) : (
-        <div className="mt-6 grid gap-6 2xl:grid-cols-3">
-          <section data-tour="today-queue" className="min-w-0 2xl:col-span-2">
-            <div className="flex items-end justify-between gap-3">
+        <div className="mt-8 grid gap-6 xl:grid-cols-[minmax(0,1fr)_336px]">
+          <section data-tour="today-queue" className="min-w-0">
+            <div data-reveal className="flex items-end justify-between gap-3">
               <div>
-                <h2 className="font-display text-2xl text-ink">Today's queue</h2>
-                <p className="mt-1 text-sm text-slate">
+                <h2 className="font-display text-3xl leading-none text-ink">Today's queue</h2>
+                <p className="mt-2 text-sm text-slate">
                   One task per goal. Finish it and the next one moves up.
                 </p>
               </div>
@@ -231,7 +304,10 @@ export default function Today() {
             </div>
 
             {allDone && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-sage/30 bg-sage/5 px-4 py-3">
+              <div
+                data-reveal
+                className="mt-4 flex items-center gap-2 rounded-xl border border-sage/30 bg-sage/5 px-4 py-3"
+              >
                 <CheckCircle2 className="h-4 w-4 text-sage" aria-hidden="true" />
                 <p className="text-sm text-ink">
                   Everything for today is done. Rest is part of the plan.
@@ -239,7 +315,7 @@ export default function Today() {
               </div>
             )}
 
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 2xl:grid-cols-2">
+            <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr))]">
               {goals.map((goal) => (
                 <GoalCard
                   key={goal.id}
@@ -259,20 +335,23 @@ export default function Today() {
             </div>
           </section>
 
-          <aside className="grid min-w-0 content-start gap-4">
-            <div className="rounded-2xl bg-obsidian p-5 shadow-card">
+          <aside className="grid min-w-0 grid-cols-1 content-start gap-4">
+            <div
+              data-reveal
+              className="focus-card min-w-0 rounded-2xl border border-linen/10 p-5 shadow-card"
+            >
               <div className="flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-linen/50">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-[0.16em] text-linen/55">
                     Today's focus
                   </p>
-                  <p className="mt-3 font-display text-3xl leading-none tabular-nums text-linen">
+                  <p className="mt-3 font-display text-4xl leading-none tabular-nums text-linen">
                     {totals.minutesDone}
                     <span className="ml-1 font-sans text-sm text-linen/50">
                       / {totals.minutesTotal} min
                     </span>
                   </p>
-                  <p className="mt-2 text-xs text-linen/50">
+                  <p className="mt-2 text-xs text-linen/55">
                     {totals.goalsTotal === 0
                       ? 'Rest day — nothing due.'
                       : `${totals.goalsDone} of ${totals.goalsTotal} goals complete`}
@@ -282,7 +361,7 @@ export default function Today() {
                   <ProgressRing
                     value={totals.minutesDone}
                     max={totals.minutesTotal || 1}
-                    size={72}
+                    size={76}
                     tone="dark"
                     label="Today's minutes"
                   />
@@ -299,48 +378,48 @@ export default function Today() {
               )}
             </div>
 
-            <div data-tour="next-up">
-            <Card>
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="font-display text-xl text-ink">Up next</h2>
-                <span className="text-xs text-mist">{nextUp.length}</span>
-              </div>
-              {nextUp.length === 0 ? (
-                <p className="mt-4 text-sm text-slate">Nothing queued. Add a task from a goal.</p>
-              ) : (
-                <ul className="mt-4 space-y-2">
-                  {nextUp.slice(0, 4).map(({ goal, task, restToday }) => (
-                    <li key={goal.id}>
-                      <Link
-                        to={`/goal/${goal.id}`}
-                        className="group flex items-center gap-3 rounded-xl border border-sand bg-ivory/60 px-3 py-2.5 transition hover:border-champagne/60 hover:bg-parchment"
-                      >
-                        <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-champagne/10 text-[10px] font-semibold uppercase text-champagne">
-                          {goal.name.slice(0, 2)}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm font-medium text-ink">
-                            {task.title}
+            <div data-tour="next-up" data-reveal>
+              <Card>
+                <div className="flex items-center justify-between gap-3">
+                  <h2 className="font-display text-xl text-ink">Up next</h2>
+                  <span className="text-xs text-mist">{nextUp.length}</span>
+                </div>
+                {nextUp.length === 0 ? (
+                  <p className="mt-4 text-sm text-slate">Nothing queued. Add a task from a goal.</p>
+                ) : (
+                  <ul className="mt-4 space-y-2">
+                    {nextUp.slice(0, 4).map(({ goal, task, restToday }) => (
+                      <li key={goal.id}>
+                        <Link
+                          to={`/goal/${goal.id}`}
+                          className="group flex items-center gap-3 rounded-xl border border-sand bg-ivory/60 px-3 py-2.5 transition hover:border-champagne/50 hover:bg-parchment"
+                        >
+                          <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg border border-sand bg-parchment font-mono text-[9px] font-semibold uppercase text-champagne">
+                            {goal.name.slice(0, 2)}
                           </span>
-                          <span className="block truncate text-[11px] text-mist">
-                            {goal.name} · {restToday ? 'rest today' : formatDay(task.projected)}
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words text-sm font-medium leading-snug text-ink">
+                              {task.title}
+                            </span>
+                            <span className="block truncate text-[11px] text-mist">
+                              {goal.name} · {restToday ? 'rest today' : formatDay(task.projected)}
+                            </span>
                           </span>
-                        </span>
-                        <ChevronRight
-                          className="h-4 w-4 shrink-0 text-mist transition group-hover:text-champagne"
-                          aria-hidden="true"
-                        />
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
+                          <ChevronRight
+                            className="h-4 w-4 shrink-0 text-mist transition group-hover:translate-x-0.5 group-hover:text-champagne"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
             </div>
 
             {sundayReview && (
-              <Card>
-                <p className="text-[10px] font-semibold uppercase tracking-[0.16em] text-champagne">
+              <Card data-reveal>
+                <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-champagne">
                   Sunday review
                 </p>
                 <h2 className="mt-2 font-display text-xl text-ink">A week of showing up</h2>
@@ -356,7 +435,7 @@ export default function Today() {
               </Card>
             )}
 
-            <Card>
+            <Card data-reveal>
               <div className="flex items-baseline justify-between gap-3">
                 <div>
                   <h2 className="font-display text-xl text-ink">Last 7 days</h2>
@@ -368,10 +447,11 @@ export default function Today() {
                 {week.map(({ day, count }) => (
                   <div key={day} className="flex h-full flex-1 flex-col justify-end gap-2">
                     <div
+                      data-week-bar
                       className={`w-full rounded-md ${
                         day === today ? 'bg-champagne' : count > 0 ? 'bg-sage' : 'bg-sand'
                       }`}
-                      style={{ height: `${count === 0 ? 6 : 18 + (count / weekMax) * 76}%` }}
+                      style={{ height: `${count === 0 ? 6 : 18 + (count / weekMax) * 76}%`, transformOrigin: 'bottom' }}
                       title={`${formatDay(day)}: ${count} task${count === 1 ? '' : 's'}`}
                     />
                     <span className="text-center text-[10px] font-medium uppercase text-mist">

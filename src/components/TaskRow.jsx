@@ -19,7 +19,7 @@ export default function TaskRow({
 }) {
   const done = Boolean(task.completed_at);
   return (
-    <li className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 py-3 border-b border-sand last:border-b-0 sm:flex sm:gap-3 sm:py-2.5">
+    <div className="group grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 py-3 sm:flex sm:gap-3 sm:py-2.5">
       {/* Completion is timer-only; the circle is a status marker except for undo. */}
       <button
         type="button"
@@ -53,15 +53,17 @@ export default function TaskRow({
           {done && task.minutes_spent != null ? ` · logged ${task.minutes_spent} min` : ''}
         </p>
         {task.link && (
-          <a
-            href={task.link}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-1 inline-flex max-w-full items-center gap-1 text-xs text-slate hover:text-champagne"
-          >
-            <span className="min-w-0 break-words">Open link</span>
-            <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
-          </a>
+          <div className="mt-1">
+            <a
+              href={task.link}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex max-w-full items-center gap-1 text-xs text-slate hover:text-champagne"
+            >
+              <span className="min-w-0 break-words">Open link</span>
+              <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
+            </a>
+          </div>
         )}
         {onNote && (
           <TaskNote
@@ -95,6 +97,7 @@ export default function TaskRow({
           type="button"
           onClick={() => onEdit(task)}
           aria-label={`Edit ${task.title}`}
+          title="Edit task"
           className="h-11 w-11 rounded-lg flex items-center justify-center text-slate hover:text-ink hover:bg-ivory lg:h-9 lg:w-9"
         >
           <Pencil className="w-4 h-4" />
@@ -119,6 +122,6 @@ export default function TaskRow({
           <Trash2 className="w-4 h-4" />
         </button>
       </div>
-    </li>
+    </div>
   );
 }

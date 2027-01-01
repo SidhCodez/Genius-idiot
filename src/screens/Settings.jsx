@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Download, LogOut, Moon, Pencil, Trash2, Volume2, VolumeX } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatDay } from '../lib/dates';
+import { usePageReveal } from '../lib/motion';
 import { isSoundEnabled, playCue, primeAudio, setSoundEnabled, stopAllSounds } from '../lib/sounds';
 import { Button, Card, Input, Select } from '../components/ui';
 import Modal from '../components/Modal';
@@ -28,6 +29,9 @@ export default function Settings() {
   const [restGoal, setRestGoal] = useState(goals[0]?.id ?? '');
   const [restDate, setRestDate] = useState(today);
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled());
+  const rootRef = useRef(null);
+
+  usePageReveal(rootRef);
 
   const toggleSound = () => {
     const next = !soundOn;
@@ -59,15 +63,18 @@ export default function Settings() {
   };
 
   return (
-    <div className="grid gap-6 xl:grid-cols-2">
-      <div className="xl:col-span-2">
-        <h1 className="font-display text-2xl text-ink sm:text-3xl">Settings</h1>
-        <p className="mt-1 break-words text-sm text-slate">
+    <div ref={rootRef} className="grid gap-6 xl:grid-cols-2">
+      <div data-reveal className="xl:col-span-2">
+        <p className="font-mono text-[10px] font-medium uppercase tracking-[0.18em] text-champagne">
+          Workspace
+        </p>
+        <h1 className="mt-2 font-display text-4xl font-medium tracking-tight text-ink sm:text-5xl">Settings</h1>
+        <p className="mt-2 break-words text-sm text-slate">
           {authUser?.email}
         </p>
       </div>
 
-      <Card>
+      <Card data-reveal>
         <h2 className="font-display text-xl text-ink">Goals</h2>
         <p className="mt-1 text-sm text-slate">Rename, change the daily load, or delete a queue.</p>
 
@@ -108,7 +115,7 @@ export default function Settings() {
         </div>
       </Card>
 
-      <Card>
+      <Card data-reveal>
         <h2 className="font-display text-xl text-ink">Rest days</h2>
         <p className="mt-1 text-sm text-slate">
           A rest day protects the streak and pauses that goal for the day.
@@ -165,7 +172,7 @@ export default function Settings() {
         )}
       </Card>
 
-      <Card>
+      <Card data-reveal>
         <h2 className="font-display text-xl text-ink">Timer sounds</h2>
         <p className="mt-1 text-sm text-slate">
           Cues play when a focus session starts, pauses, finishes, and five minutes before it ends.
@@ -187,7 +194,7 @@ export default function Settings() {
         </div>
       </Card>
 
-      <Card>
+      <Card data-reveal>
         <h2 className="font-display text-xl text-ink">Your data</h2>
         <p className="mt-1 text-sm text-slate">
           Export a JSON snapshot, or sign out. Deleting a goal removes its tasks and rest days.
